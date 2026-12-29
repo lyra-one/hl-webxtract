@@ -1,8 +1,8 @@
 # HL-WebXtract
 
-A **10.67 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main-content, Markdown, and metadata extractor evolved via **Heuristic Learning** (gradient-free code evolution) — plus a ready-to-install **Chrome MV3 Clipper Extension** and the open-source **ClipBench-20** benchmark.
+A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main-content, Markdown, and metadata extractor evolved via **Heuristic Learning** (gradient-free code evolution) — plus a ready-to-install **Chrome MV3 Clipper Extension** and the open-source **ClipBench-20** benchmark.
 
-- **9.7× smaller** than [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (`10.67 KB` vs `96.22 KB` gzip-9, including our own monomorphic V8 HTML5 parser)
+- **9.7× smaller** than [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (`11.05 KB` vs `96.22 KB` gzip-9, including our own monomorphic V8 HTML5 parser)
 - **2.9×–3.4× faster** in the same Node/V8 runtime (`3.8–14.8 ms` median vs `12.5–42.6 ms`)
 - **Higher blind-test F1** on [WCXB Held-Out Test (511 pages)](https://github.com/Murrough-Foley/web-content-extraction-benchmark) (`0.8488` vs `0.8188`) and ClipBench-20 (`0.9723` vs `0.9209`), with higher `isArticle` accuracy (`66.5%` vs `61.4%`)
 - **100% local & offline**: runs in Chrome MV3 extensions, browsers, Cloudflare Workers, and Node.js with zero external dependencies and zero ML weights
@@ -21,7 +21,7 @@ A **10.67 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main
 
 ### Summary Metrics
 
-| Benchmark | Pages | HL-WebXtract Gen 37 (10.67 KB) | webxtract v0.0.7 (96.22 KB) |
+| Benchmark | Pages | HL-WebXtract Gen 37 (11.05 KB) | webxtract v0.0.7 (96.22 KB) |
 | :--- | :---: | :---: | :---: |
 | **WCXB Held-Out Test (Overall)** | 511 | **0.8488 F1** (`5.5 ms`) | 0.8188 F1 (`18.6 ms`) |
 | **WCXB Non-Article (6 types)** | 254 | **0.747+ F1** (`isArticle Acc 66.5%`) | 0.6862 F1 (`isArticle Acc 61.4%`) |
