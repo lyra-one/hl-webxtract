@@ -1,4 +1,4 @@
-// HL-Extract (Gen 36) — Zero-Dependency, Zero-Weight Pure JavaScript HTML Extractor
+// HL-Extract (Gen 37) — Zero-Dependency, Zero-Weight Pure JavaScript HTML Extractor
 // Built via Heuristic Learning (gradient-free code evolution)
 // Outputs: { isArticle, title, authors, publishedAt, bodyText, markdown }
 
@@ -47,6 +47,8 @@ const TITLE_TAG_RE = /<title\b[^>]*>([\s\S]{1,400}?)<\/title>/i;
 const LD_JSON_RE = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
 const ATTR_KV_RE = /([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
 const AUTHOR_CLS_RE = /(?:^|[\s_\-])(author(?:[\-_]?name)?|byline(?:[\-_]?name)?|writer)(?:$|[\s_\-])/i;
+const TITLE_CLS_RE = /(?:^|[\s_\-])(?:entry|article|post|story|page|main)[\-_]?title|headline(?:[\-_]?title)?(?:$|[\s_\-])/i;
+const LOGO_CLS_RE = /(?:^|[\s_\-])(?:logo|brand|site[\-_]?(?:name|title|logo|brand)|masthead|navbar[\-_]?brand)(?:$|[\s_\-])/i;
 const SHOP_SIGNAL_RE = /\b(?:add\s+to\s+cart|add\s+to\s+bag|buy\s+now|in\s+stock|out\s+of\s+stock|free\s+shipping|select\s+size|sku:|quantity)\b/gi;
 const PRICE_RE = /(?:\$|€|£|¥)\s?\d{1,5}(?:[.,]\d{2})?/g;
 
@@ -65,8 +67,7 @@ const ENTITIES = {
 };
 const ENT_RE = /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi;
 
-function decodeEntities(s) {
-  if (!s || s.indexOf('&') === -1) return s || '';
+function decodeEntitiesOnce(s) {
   return s.replace(ENT_RE, (m, code) => {
     if (code.charCodeAt(0) === 35) {
       const c1 = code.charCodeAt(1);
@@ -79,6 +80,11 @@ function decodeEntities(s) {
     const v = ENTITIES[code.toLowerCase()];
     return v !== undefined ? v : m;
   });
+}
+function decodeEntities(s) {
+  if (!s || s.indexOf('&') === -1) return s || '';
+  const r = decodeEntitiesOnce(s);
+  return r.indexOf('&') !== -1 && r !== s ? decodeEntitiesOnce(r) : r;
 }
 
 function norm(s) {
@@ -166,7 +172,10 @@ function extractHeadMeta(rawHtml, url = '') {
 
   // Parse JSON-LD blocks anywhere in page
   const ldTypes = new Set();
-  let ldHeadline = '';
+  let ldArtHeadline = '';
+  let ldPageHeadline = '';
+  let ldFallbackHeadline = '';
+  let ldSiteName = '';
   const ldAuthors = [];
   let ldDate = null;
   let ldProductDesc = '';
@@ -181,18 +190,32 @@ function extractHeadMeta(rawHtml, url = '') {
           const obj = queue.shift();
           if (!obj || typeof obj !== 'object') continue;
           if (Array.isArray(obj['@graph'])) queue.push(...obj['@graph']);
+          if (obj.mainEntity && typeof obj.mainEntity === 'object') queue.push(obj.mainEntity);
           const t = obj['@type'];
-          const types = Array.isArray(t) ? t : (t ? [t] : []);
-          for (const tp of types) ldTypes.add(String(tp).replace(/^https?:\/\/schema\.org\//i, ''));
-          const isArtNode = types.some(tp => /article|blogposting|report|news|webpage/i.test(String(tp)));
-          const isProdNode = types.some(tp => /^product$/i.test(String(tp)));
-          if (!ldHeadline && (obj.headline || (isArtNode && obj.name))) {
-            ldHeadline = norm(decodeEntities(String(obj.headline || obj.name)));
+          const types = (Array.isArray(t) ? t : (t ? [t] : [])).map(tp => String(tp).replace(/^https?:\/\/schema\.org\//i, ''));
+          for (const tp of types) ldTypes.add(tp);
+          const isOrgOrSite = types.some(tp => /organization|website|person|breadcrumblist|listitem|imageobject|videoobject/i.test(tp));
+          const isStrictArt = !isOrgOrSite && types.some(tp => /^(?:News|Tech|Scholarly|Opinion|Analysis|Background|Live|Reportage|Satirical|AdvertiserContent|SocialMedia)?(?:Article|BlogPosting|Report|Posting|ReviewNewsArticle|Blog)$/i.test(tp));
+          const isWebPage = !isOrgOrSite && types.some(tp => /webpage$/i.test(tp));
+          const isProdNode = types.some(tp => /^product$/i.test(tp));
+
+          if (isOrgOrSite && !ldSiteName && obj.name && typeof obj.name === 'string' && types.some(tp => /organization|website/i.test(tp))) {
+            ldSiteName = norm(decodeEntities(obj.name));
+          }
+          if (obj.publisher && typeof obj.publisher === 'object' && obj.publisher.name && !ldSiteName) {
+            ldSiteName = norm(decodeEntities(String(obj.publisher.name)));
+          }
+          if (isStrictArt && !ldArtHeadline && (obj.headline || obj.name)) {
+            ldArtHeadline = norm(decodeEntities(String(obj.headline || obj.name)));
+          } else if (isWebPage && !ldPageHeadline && (obj.headline || obj.name)) {
+            ldPageHeadline = norm(decodeEntities(String(obj.headline || obj.name)));
+          } else if (!isOrgOrSite && !ldFallbackHeadline && obj.headline) {
+            ldFallbackHeadline = norm(decodeEntities(String(obj.headline)));
           }
           if (!ldDate && (obj.datePublished || obj.dateCreated || obj.uploadDate)) {
             ldDate = normalizeDate(obj.datePublished || obj.dateCreated || obj.uploadDate);
           }
-          if (obj.author) {
+          if (obj.author && (!types.length || isStrictArt || isWebPage)) {
             const arr = Array.isArray(obj.author) ? obj.author : [obj.author];
             for (const au of arr) {
               if (typeof au === 'string') ldAuthors.push(au);
@@ -214,7 +237,7 @@ function extractHeadMeta(rawHtml, url = '') {
   let urlDate = null;
   if (url) urlDate = normalizeDate(url);
 
-  return { meta, htmlTitle, ldTypes, ldHeadline, ldAuthors, ldDate, ldProductDesc, urlDate };
+  return { meta, htmlTitle, ldTypes, ldArtHeadline, ldPageHeadline, ldFallbackHeadline, ldSiteName, ldAuthors, ldDate, ldProductDesc, urlDate };
 }
 
 class Node {
@@ -643,20 +666,38 @@ function extractWindowedBlocks(root) {
 function extractCore(rawHtml, allowComments = false) {
   const body = parseHTML(rawHtml);
 
-  // Harvest DOM metadata cues (h1, rel="author", <time datetime>) BEFORE stripping header/nav
-  let domH1 = '';
+  // Harvest DOM metadata cues (ranked h1 candidates, rel="author", <time datetime>) BEFORE stripping header/nav
+  const h1Cands = [];
   const domAuthors = [];
   let domDate = null;
   {
-    const st = [body];
+    const st = [[body, false, false, false]];
     let visited = 0;
     while (st.length && visited < 6000) {
-      const cur = st.pop();
+      const [cur, inNav, inHeader, inContent] = st.pop();
       visited++;
       const tag = cur.tag;
-      if (tag === 'h1' && !domH1) {
+      const attr = cur.cls + ' ' + cur.eid;
+      const nowNav = inNav || tag === 'nav' || tag === 'footer' || tag === 'aside' || (attr.length > 1 && LOGO_CLS_RE.test(attr));
+      const nowContent = inContent || tag === 'article' || tag === 'main';
+      const nowHeader = inHeader || (tag === 'header' && !nowContent);
+
+      if (tag === 'h1' && h1Cands.length < 12) {
         const t = norm(textContent(cur));
-        if (t.length >= 6 && t.length <= 220) domH1 = t;
+        if (t.length >= 4 && t.length <= 260) {
+          const isLogo = (attr.length > 1 && LOGO_CLS_RE.test(attr)) ||
+            (cur.children.length === 1 && cur.children[0].tag === 'a' &&
+             (/^\/?$|^https?:\/\/[^/]+\/?$/.test(cur.children[0].href) || LOGO_CLS_RE.test(cur.children[0].cls)));
+          const isHlAttr = cur.itemprop.toLowerCase() === 'headline' || (attr.length > 1 && TITLE_CLS_RE.test(attr));
+          let sc = 0;
+          if (isLogo) sc -= 100;
+          if (nowNav) sc -= 60;
+          if (nowHeader && !isHlAttr) sc -= 25;
+          if (isHlAttr) sc += 50;
+          if (nowContent) sc += 30;
+          if (t.length >= 15 && t.length <= 160) sc += 10;
+          h1Cands.push([sc, t]);
+        }
       } else if (tag === 'time' && !domDate) {
         domDate = normalizeDate(cur.datetime) || normalizeDate(norm(textContent(cur)));
       }
@@ -666,9 +707,12 @@ function extractCore(rawHtml, allowComments = false) {
         if (at.length >= 2 && at.length <= 80) domAuthors.push(at);
       }
       const ch = cur.children;
-      for (let i = ch.length - 1; i >= 0; i--) st.push(ch[i]);
+      for (let i = ch.length - 1; i >= 0; i--) st.push([ch[i], nowNav, nowHeader, nowContent]);
     }
   }
+  h1Cands.sort((a, b) => b[0] - a[0]);
+  const domH1List = h1Cands.filter(x => x[0] > -50).map(x => x[1]).slice(0, 5);
+  const domH1 = domH1List[0] || (h1Cands[0] ? h1Cands[0][1] : '');
 
   // Strip HARD_REMOVE subtrees cleanly
   {
@@ -868,22 +912,44 @@ function extractCore(rawHtml, allowComments = false) {
     bestProse: bestEl.prose,
     bestTlen: bestEl.tlen,
     domH1,
+    domH1List,
     domAuthors,
     domDate
   };
 }
 
-function cleanTitle(raw, siteName) {
+function cleanTitle(raw, siteName, allowGenericSplit = true) {
   if (!raw) return '';
   let t = norm(raw);
   if (siteName && siteName.length >= 2) {
     const esc = siteName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     t = t.replace(new RegExp(`\\s*[|\\-–—:»·]+\\s*${esc}\\s*$`, 'i'), '').trim();
+    t = t.replace(new RegExp(`^${esc}\\s*[|\\-–—:»·]+\\s*`, 'i'), '').trim();
   }
-  // Strip trailing " | Site" or " - Site" if suffix is short
-  const m = t.match(/^(.{16,}?)\s+(?:\||—|–|::)\s+([^|—–]{2,36})$/);
-  if (m && m[1].length >= 12) t = m[1].trim();
+  if (allowGenericSplit) {
+    let m = t.match(/^(.{14,}?)\s+(?:\||—|–|::|»|·)\s+([^|—–»·]{2,42})$/);
+    if (m && m[1].length >= 10) t = m[1].trim();
+    m = t.match(/^(.{16,}?)\s+-\s+([^-]{2,36})$/);
+    if (m && m[1].length >= 12 && m[2].trim().split(/\s+/).length <= 5) {
+      t = m[1].trim();
+    }
+  }
   return t;
+}
+
+function titleWords(s) {
+  return (s || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+}
+
+function titleSim(a, b) {
+  const wa = titleWords(a), wb = titleWords(b);
+  if (!wa.length || !wb.length) return 0;
+  const sa = wa.join(' '), sb = wb.join(' ');
+  if (sa === sb || sa.includes(sb) || sb.includes(sa)) return 1;
+  const setA = new Set(wa), setB = new Set(wb);
+  let inter = 0;
+  for (const w of setA) if (setB.has(w)) inter++;
+  return inter / Math.min(setA.size, setB.size);
 }
 
 function buildMarkdown(title, blocks) {
@@ -923,17 +989,32 @@ export function extract(rawHtml, opts = {}) {
     }
   }
 
-  // 1. Title resolution
-  const siteName = head.meta['og:site_name'] || head.meta['application-name'] || '';
-  const ogTitle = cleanTitle(head.meta['og:title'] || head.meta['twitter:title'] || '', siteName);
-  const ldTitle = cleanTitle(head.ldHeadline, siteName);
-  const h1Title = norm(core.domH1);
-  const tagTitle = cleanTitle(head.htmlTitle, siteName);
+  // 1. Title resolution (consensus across article <h1>, JSON-LD Article.headline, og:title, <title>)
+  const siteName = head.meta['og:site_name'] || head.meta['application-name'] || head.ldSiteName || '';
+  const ogRaw = head.meta['og:title'] || head.meta['twitter:title'] || head.meta['sailthru.title'] || head.meta['parsely-title'] || head.meta['dc.title'] || '';
+  const ogTitle = cleanTitle(ogRaw, siteName, true);
+  const ldTitle = cleanTitle(head.ldArtHeadline || head.ldFallbackHeadline, siteName, false);
+  const ldPageTitle = cleanTitle(head.ldPageHeadline, siteName, true);
+  const tagTitle = cleanTitle(head.htmlTitle, siteName, true);
+  const h1List = (core.domH1List || []).map(h => cleanTitle(h, siteName, false)).filter(Boolean);
+  const bestH1 = h1List[0] || cleanTitle(core.domH1, siteName, false);
+
   let title = null;
-  if (h1Title && h1Title.length >= 10 && tagTitle && tagTitle.toLowerCase().startsWith(h1Title.toLowerCase().slice(0, 15))) {
-    title = h1Title;
-  } else {
-    title = ldTitle || ogTitle || h1Title || tagTitle || null;
+  for (const h of h1List) {
+    if (h.length < 8) continue;
+    const refMatch = (ogTitle && titleSim(h, ogTitle) >= 0.65) ||
+      (ldTitle && titleSim(h, ldTitle) >= 0.65) ||
+      (tagTitle && titleSim(h, tagTitle) >= 0.65);
+    if (refMatch) { title = h; break; }
+  }
+  if (!title) {
+    if (ldTitle && ogTitle && titleSim(ldTitle, ogTitle) >= 0.65) {
+      title = ldTitle.length <= ogTitle.length + 12 ? ldTitle : ogTitle;
+    } else if (ogTitle && tagTitle && titleSim(ogTitle, tagTitle) >= 0.60) {
+      title = ogTitle;
+    } else {
+      title = ldTitle || ogTitle || bestH1 || tagTitle || ldPageTitle || null;
+    }
   }
 
   // 2. Authors resolution
