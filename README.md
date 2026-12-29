@@ -1,37 +1,27 @@
 # HL-WebXtract
 
-A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main-content, Markdown, and metadata extractor evolved via **Heuristic Learning** (gradient-free code evolution) — plus a ready-to-install **Chrome MV3 Clipper Extension** and the open-source **ClipBench-20** benchmark.
+A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main-content, Markdown, and metadata extractor evolved via **Heuristic Learning** (gradient-free code evolution) — plus a ready-to-install **Chrome MV3 Clipper Extension**, CLI, npm package, and the open-source **ClipBench-20** benchmark.
 
-- **9.7× smaller** than [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (`11.05 KB` vs `96.22 KB` gzip-9, including our own monomorphic V8 HTML5 parser)
+- **8.7× smaller** than [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (`11.05 KB` vs `96.22 KB` gzip-9, including our own monomorphic V8 HTML5 parser and full metadata heads)
 - **2.9×–3.4× faster** in the same Node/V8 runtime (`3.8–14.8 ms` median vs `12.5–42.6 ms`)
-- **Higher blind-test F1** on [WCXB Held-Out Test (511 pages)](https://github.com/Murrough-Foley/web-content-extraction-benchmark) (`0.8488` vs `0.8188`) and ClipBench-20 (`0.9723` vs `0.9209`), with higher `isArticle` accuracy (`66.5%` vs `61.4%`)
+- **Higher blind-test F1** on [WCXB Held-Out Test (511 pages)](https://github.com/Murrough-Foley/web-content-extraction-benchmark) (`0.8488` vs `0.8188`) and ClipBench-20 (`0.9723` vs `0.9209`), with higher `isArticle` accuracy (`66.5%` vs `61.4%`) and `96.2%` Title accuracy on AndyTheFactory (424 unseen pages)
 - **100% local & offline**: runs in Chrome MV3 extensions, browsers, Cloudflare Workers, and Node.js with zero external dependencies and zero ML weights
-
----
 
 ## Benchmarks (1,136 Real Pages in Node/V8)
 
-### 18-Axis Unified F1 Radar (Official Benchmarks + Real-World Blogs & Social Clippers)
+### 18-Axis Unified F1 Radar (Official Benchmarks + ClipBench-20 Blogs & Social)
 
-![18-Axis F1 Radar](assets/radar_18_axes.svg)
+![18-Axis F1 Radar](assets/radar_f1_18_axes.png)
 
-### Same-Process Node/V8 Speed & Gzip-9 Bundle Size
+### Same-Process Node/V8 Latency Dumbbell & Gzip-9 Bundle Size
 
-![V8 Speed and Size](assets/speed_size_v8.svg)
+![V8 Speed Dumbbell and Bundle Size](assets/speed_dumbbell_v8.png)
 
-### Summary Metrics
+### Zero-Weight Metadata & Article-Classification Heads (Gen 37)
 
-| Benchmark | Pages | HL-WebXtract Gen 37 (11.05 KB) | webxtract v0.0.7 (96.22 KB) |
-| :--- | :---: | :---: | :---: |
-| **WCXB Held-Out Test (Overall)** | 511 | **0.8488 F1** (`5.5 ms`) | 0.8188 F1 (`18.6 ms`) |
-| **WCXB Non-Article (6 types)** | 254 | **0.747+ F1** (`isArticle Acc 66.5%`) | 0.6862 F1 (`isArticle Acc 61.4%`) |
-| **AndyTheFactory (212 sites)** | 424 | **0.9048 F1** (`2.77 ms` · Date `80.4%` · Author `82.5%`) | 0.9058 F1 (`5.97 ms` · Date `83.3%` · Author `85.6%`) |
-| **ScrapingHub AEB (Blind / Full)** | 54 / 181 | 0.9459 / **0.9564 F1** (`3.75 ms`) | **0.9597** / 0.9439 F1 (`12.51 ms`) |
-| **ClipBench-20 (Blogs & Social)** | 20 | **0.9723 F1** (`14.8 ms`) | 0.9209 F1 (`42.6 ms`) |
+![Metadata and isArticle Heads](assets/metadata_and_isarticle.png)
 
 *Strict zero-leakage protocol: HL rules were evolved only on AEB Train (90 pages), WCXB Dev samples, and ClipBench-20. WCXB Held-Out Test (511), AndyTheFactory (424), and AEB Blind Test (54) were never inspected during evolution.*
-
----
 
 ## Quick Start
 
@@ -44,7 +34,7 @@ A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main
 
 Because the extension reads the live rendered DOM directly in the browser, it naturally handles client-side SPAs (X/Twitter, Zhihu) and authenticated pages without any backend server.
 
-### 2. Node.js / Edge Workers / Browser ESM
+### 2. Node.js / CLI / Edge Workers / Browser ESM
 
 ```js
 import { extract } from './src/hl_extract.mjs';
@@ -60,19 +50,21 @@ console.log({
 });
 ```
 
----
+CLI usage:
+
+```bash
+npx hl-webxtract page.html --format markdown
+cat page.html | npx hl-webxtract --format json
+```
 
 ## Open-Source ClipBench-20
 
 `benchmarks/clipbench20_manifest.json` lists all 20 real-world clipper targets (18 live-fetched URLs across WeChat MP, Hacker News, Terence Tao, OpenAI, Anthropic, Karpathy, Overreacted, Cloudflare, GitHub README, Substack, ArXiv HTML, Lil'Log, Paul Graham, Hugging Face, Ruanyifeng, CNBlogs, and Juejin, plus 2 faithful post-hydration SPA fixtures in `benchmarks/spa_fixtures/` for Zhihu and X/Twitter).
 
-Run the built-in sanity & bundle-size check:
-
 ```bash
+npm test
 npm run bench
 ```
-
----
 
 ## Acknowledgments & Cited Repositories
 
