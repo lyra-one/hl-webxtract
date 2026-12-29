@@ -86,11 +86,12 @@
 
   function isContentSvg(svg) {
     if (!svg || svg.closest('button, [role="toolbar"], nav, header, footer')) return false;
+    if (svg.querySelector('text')) return true;
     const r = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 0, height: 0 };
-    if (Math.max(r.width, r.height) >= 120 && Math.min(r.width, r.height) >= 60) return true;
+    if (Math.max(r.width, r.height) >= 80 && Math.min(r.width, r.height) >= 50) return true;
     const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
-    if (vb.length === 4 && Math.max(vb[2], vb[3]) >= 120 && Math.min(vb[2], vb[3]) >= 60) return true;
-    return svg.querySelectorAll('text, path, rect, circle, polygon, line').length >= 8;
+    if (vb.length === 4 && Math.max(vb[2], vb[3]) >= 80 && Math.min(vb[2], vb[3]) >= 50) return true;
+    return svg.querySelectorAll('path, rect, circle, polygon, line').length >= 6;
   }
 
   function serializeSvgToMedia(svg) {
@@ -204,13 +205,26 @@
         }
       });
       el.querySelectorAll('iframe').forEach((frame) => {
+        const items = [];
         try {
           const doc = frame.contentDocument;
-          if (!doc) return;
-          const items = [];
-          collectDeepMedia(doc, items);
-          if (items.length) tagNode(frame, items);
-        } catch { /* cross-origin iframe */ }
+          if (doc) collectDeepMedia(doc, items);
+        } catch { /* cross-origin or sandboxed iframe */ }
+        if (!items.length) {
+          const srcdoc = frame.getAttribute('srcdoc');
+          if (srcdoc) {
+            try {
+              const parsed = new DOMParser().parseFromString(srcdoc, 'text/html');
+              collectDeepMedia(parsed, items);
+            } catch {}
+          }
+        }
+        if (items.length) {
+          tagNode(frame, items);
+        } else {
+          const fSrc = (frame.getAttribute('src') || 'sandbox').trim();
+          tagNode(frame, [{ placeholder: `HLXFRAME:${fSrc}END` }]);
+        }
       });
       // Traverse open Shadow DOM hosts (e.g., Gemini custom visualization components)
       el.querySelectorAll('*').forEach((host) => {
@@ -241,10 +255,14 @@
         const wrap = document.createElement('div');
         for (const item of list) {
           const p = document.createElement('p');
-          const img = document.createElement('img');
-          img.alt = item.alt || 'diagram';
-          img.src = item.src;
-          p.appendChild(img);
+          if (item.placeholder) {
+            p.textContent = item.placeholder;
+          } else {
+            const img = document.createElement('img');
+            img.alt = item.alt || 'diagram';
+            img.src = item.src;
+            p.appendChild(img);
+          }
           wrap.appendChild(p);
         }
         node.replaceWith(wrap);

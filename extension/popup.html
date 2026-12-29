@@ -10,7 +10,7 @@
     <div class="brand">
       <img src="icons/icon48.png" alt="HL" class="logo" />
       <span>HL Clipper</span>
-      <span class="ver">v0.3</span>
+      <span class="ver">v0.3.3</span>
     </div>
     <span id="statusBadge" class="badge">提取中…</span>
   </header>
@@ -40,13 +40,22 @@
     <div id="metaRow" class="meta-row"></div>
   </section>
 
+  <div class="view-bar">
+    <div class="tabs">
+      <button id="viewRich" class="tab active">图文预览</button>
+      <button id="viewRaw" class="tab">Markdown 源码</button>
+    </div>
+    <span id="imgCountBadge" class="img-count">0 图</span>
+  </div>
+
   <section class="preview-wrap">
-    <textarea id="preview" readonly spellcheck="false"></textarea>
+    <div id="richPreview" class="rich-preview"></div>
+    <textarea id="preview" readonly spellcheck="false" hidden></textarea>
   </section>
 
   <footer class="actions">
     <button id="copyMd" class="btn primary">复制 Markdown</button>
-    <button id="downloadBundle" class="btn" title="抓取正文图片并打包为本地 .md + assets/ 离线包，绕过防盗链">离线图文包</button>
+    <button id="downloadBundle" class="btn" title="抓取正文图片与内联图表并打包为本地 .md + assets/ 离线包，绕过防盗链">离线图文包</button>
     <button id="downloadMd" class="btn">下载 .md</button>
   </footer>
   <div id="hintText" class="hint">右键任意知乎回答 / X 帖子 / AI 对话可直接单条或按轮次剪藏 · Alt+Shift+C</div>

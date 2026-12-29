@@ -5,6 +5,10 @@ import { extractImageUrls, extractInlineDataImages, buildOfflineBundleZip } from
 const titleEl = document.getElementById('title');
 const metaRowEl = document.getElementById('metaRow');
 const previewEl = document.getElementById('preview');
+const richPreviewEl = document.getElementById('richPreview');
+const viewRichBtn = document.getElementById('viewRich');
+const viewRawBtn = document.getElementById('viewRaw');
+const imgCountBadgeEl = document.getElementById('imgCountBadge');
 const badgeEl = document.getElementById('statusBadge');
 const modeTabsEl = document.getElementById('modeTabs');
 const tabSelBtn = document.getElementById('tabSel');
@@ -22,7 +26,10 @@ let currentUrl = '';
 let pageResult = null;
 let selResult = null;
 let aiPayloads = null; // { turn, all, reply, platform }
+let frameMediaMap = new Map(); // frameUrl -> Array<{alt, src}>
 let currentMode = 'page'; // 'page' | 'selection' | 'ai-turn' | 'ai-all' | 'ai-reply'
+let currentView = 'rich'; // 'rich' | 'raw'
+const blobUrlCache = new Map();
 
 function buildFrontmatterMarkdown(res, url) {
   const fm = ['---'];
@@ -34,6 +41,30 @@ function buildFrontmatterMarkdown(res, url) {
   return fm.join('\n') + '\n' + (res.markdown || res.bodyText || '');
 }
 
+function hydrateFramePlaceholders(md) {
+  if (!md || !frameMediaMap.size) return md;
+  const allFallback = [];
+  for (const list of frameMediaMap.values()) allFallback.push(...list);
+  let fallbackCursor = 0;
+  return md.replace(/HLXFRAME:([^ \n]+?)END/g, (_m, rawSrc) => {
+    const exact = frameMediaMap.get(rawSrc);
+    if (exact && exact.length) {
+      return exact.map((i) => `![${i.alt || 'diagram'}](${i.src})`).join('\n\n');
+    }
+    // Partial prefix match (e.g. URL query normalized)
+    for (const [fUrl, list] of frameMediaMap.entries()) {
+      if (fUrl && rawSrc && (fUrl.startsWith(rawSrc) || rawSrc.startsWith(fUrl))) {
+        return list.map((i) => `![${i.alt || 'diagram'}](${i.src})`).join('\n\n');
+      }
+    }
+    if (fallbackCursor < allFallback.length) {
+      const item = allFallback[fallbackCursor++];
+      return `![${item.alt || 'diagram'}](${item.src})`;
+    }
+    return '';
+  });
+}
+
 function getActiveAiOutput() {
   if (!aiPayloads) return null;
   const scope = currentMode === 'ai-all' ? 'all' : (currentMode === 'ai-reply' ? 'reply' : 'turn');
@@ -41,8 +72,122 @@ function getActiveAiOutput() {
   if (!raw?.turns?.length) return null;
   const t0 = performance.now();
   const out = formatAiChatMarkdown({ ...raw, scope, includeThinking: includeThinkingEl.checked });
+  out.markdown = hydrateFramePlaceholders(out.markdown);
   out._ms = (performance.now() - t0).toFixed(1);
   return out;
+}
+
+async function fetchImageAsBlobUrl(url) {
+  if (blobUrlCache.has(url)) return blobUrlCache.get(url);
+  for (const opts of [
+    { referrerPolicy: 'no-referrer', credentials: 'omit' },
+    { referrerPolicy: 'no-referrer', credentials: 'include' }
+  ]) {
+    try {
+      const resp = await fetch(url, opts);
+      if (!resp.ok) continue;
+      const blob = await resp.blob();
+      if (blob.size > 0) {
+        const objUrl = URL.createObjectURL(blob);
+        blobUrlCache.set(url, objUrl);
+        return objUrl;
+      }
+    } catch { /* try next */ }
+  }
+  return '';
+}
+
+function renderRichPreview(markdown) {
+  richPreviewEl.replaceChildren();
+  const text = (markdown || '').replace(/^---\n[\s\S]*?\n---\n*/, '');
+  const lines = text.split('\n');
+  let inCode = false;
+  let codeLines = [];
+
+  const flushCode = () => {
+    if (!codeLines.length) return;
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = codeLines.join('\n');
+    pre.appendChild(code);
+    richPreviewEl.appendChild(pre);
+    codeLines = [];
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      if (inCode) { flushCode(); inCode = false; }
+      else { inCode = true; }
+      continue;
+    }
+    if (inCode) { codeLines.push(line); continue; }
+    if (!trimmed) continue;
+
+    // Image line: ![alt](src)
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    if (imgMatch) {
+      const [, alt, src] = imgMatch;
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.alt = alt || 'image';
+      img.referrerPolicy = 'no-referrer';
+      img.loading = 'lazy';
+      img.src = src;
+      if (/^https?:\/\//i.test(src)) {
+        img.addEventListener('error', async () => {
+          if (img.dataset.retried) return;
+          img.dataset.retried = '1';
+          const blobUrl = await fetchImageAsBlobUrl(src);
+          if (blobUrl) img.src = blobUrl;
+        });
+      }
+      fig.appendChild(img);
+      if (alt) {
+        const cap = document.createElement('figcaption');
+        cap.textContent = alt;
+        fig.appendChild(cap);
+      }
+      richPreviewEl.appendChild(fig);
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      richPreviewEl.appendChild(document.createElement('hr'));
+      continue;
+    }
+    const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (hMatch) {
+      const el = document.createElement(`h${hMatch[1].length}`);
+      el.textContent = hMatch[2];
+      richPreviewEl.appendChild(el);
+      continue;
+    }
+    if (trimmed.startsWith('>')) {
+      const bq = document.createElement('blockquote');
+      bq.textContent = trimmed.replace(/^>\s?/, '');
+      richPreviewEl.appendChild(bq);
+      continue;
+    }
+    const p = document.createElement('p');
+    p.textContent = trimmed;
+    richPreviewEl.appendChild(p);
+  }
+  if (inCode) flushCode();
+}
+
+function updatePreviewPanels(md) {
+  previewEl.value = md;
+  const totalImgs = extractImageUrls(md).length + extractInlineDataImages(md).length;
+  imgCountBadgeEl.textContent = `${totalImgs} 图`;
+  imgCountBadgeEl.className = totalImgs > 0 ? 'img-count has-img' : 'img-count';
+
+  const isRich = currentView === 'rich';
+  richPreviewEl.hidden = !isRich;
+  previewEl.hidden = isRich;
+  viewRichBtn.classList.toggle('active', isRich);
+  viewRawBtn.classList.toggle('active', !isRich);
+  if (isRich) renderRichPreview(md);
 }
 
 function render() {
@@ -53,10 +198,10 @@ function render() {
     metaRowEl.textContent = `${out.platform} · ${out.turnCount} 条消息 · ${out.bodyText.length.toLocaleString()} 字 · ${out._ms} ms`;
     badgeEl.textContent = `${out.platform} 对话`;
     badgeEl.className = 'badge ai';
-    previewEl.value = out.markdown;
     tabAiTurnBtn.classList.toggle('active', currentMode === 'ai-turn');
     tabAiAllBtn.classList.toggle('active', currentMode === 'ai-all');
     tabAiReplyBtn.classList.toggle('active', currentMode === 'ai-reply');
+    updatePreviewPanels(out.markdown);
     return;
   }
 
@@ -70,17 +215,19 @@ function render() {
   metaBits.push(`${res._ms} ms`);
   metaRowEl.textContent = metaBits.join(' · ');
 
+  let md = '';
   if (currentMode === 'selection') {
     badgeEl.textContent = '选中片段';
     badgeEl.className = 'badge ok';
-    previewEl.value = res.markdown || res.bodyText || '';
+    md = res.markdown || res.bodyText || '';
   } else {
     badgeEl.textContent = res.isArticle ? '文章' : '非文章';
     badgeEl.className = 'badge ' + (res.isArticle ? 'ok' : 'non');
-    previewEl.value = buildFrontmatterMarkdown(res, currentUrl);
+    md = buildFrontmatterMarkdown(res, currentUrl);
   }
   tabSelBtn.classList.toggle('active', currentMode === 'selection');
   tabPageBtn.classList.toggle('active', currentMode === 'page');
+  updatePreviewPanels(md);
 }
 
 async function ensureContentScript(tabId) {
@@ -92,6 +239,56 @@ async function ensureContentScript(tabId) {
   }
 }
 
+async function collectCrossOriginFrameMedia(tabId) {
+  const map = new Map();
+  try {
+    const frames = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func: () => {
+        if (window === window.top) return null;
+        const utf8ToB64 = (s) => {
+          const b = new TextEncoder().encode(s);
+          let bin = '';
+          for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+          return btoa(bin);
+        };
+        const items = [];
+        document.querySelectorAll('svg').forEach((svg) => {
+          if (svg.parentElement?.closest('svg')) return;
+          const r = svg.getBoundingClientRect();
+          const hasText = Boolean(svg.querySelector('text'));
+          const big = Math.max(r.width, r.height) >= 80 && Math.min(r.width, r.height) >= 50;
+          if (!hasText && !big) return;
+          try {
+            const c = svg.cloneNode(true);
+            if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            if (!c.getAttribute('width') && r.width > 0) c.setAttribute('width', String(Math.round(r.width)));
+            if (!c.getAttribute('height') && r.height > 0) c.setAttribute('height', String(Math.round(r.height)));
+            const xml = new XMLSerializer().serializeToString(c);
+            const alt = (svg.querySelector('title')?.textContent || svg.querySelector('text')?.textContent || 'diagram')
+              .replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'diagram';
+            items.push({ alt, src: `data:image/svg+xml;base64,${utf8ToB64(xml)}` });
+          } catch {}
+        });
+        document.querySelectorAll('canvas').forEach((cv) => {
+          try {
+            if (Math.max(cv.width, cv.clientWidth) < 80 || Math.min(cv.height, cv.clientHeight) < 50) return;
+            const src = cv.toDataURL('image/png');
+            if (src.startsWith('data:image/')) items.push({ alt: cv.getAttribute('aria-label') || 'chart', src });
+          } catch {}
+        });
+        return items.length ? { url: location.href, items } : null;
+      }
+    });
+    for (const f of frames || []) {
+      if (f?.result?.items?.length) {
+        map.set(f.result.url || `frame-${f.frameId}`, f.result.items);
+      }
+    }
+  } catch { /* ignore restricted frames */ }
+  return map;
+}
+
 async function run() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -101,11 +298,13 @@ async function run() {
 
     const ping = await ensureContentScript(tab.id).catch(() => ({ isAiChat: false }));
     if (ping?.isAiChat) {
-      const [turn, all, reply] = await Promise.all([
+      const [turn, all, reply, fMap] = await Promise.all([
         chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'turn' }),
         chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'all' }),
-        chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'reply' })
+        chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'reply' }),
+        collectCrossOriginFrameMedia(tab.id)
       ]);
+      frameMediaMap = fMap;
       if (all?.turns?.length) {
         aiPayloads = { turn, all, reply, platform: all.platform };
         aiTabsEl.hidden = false;
@@ -151,7 +350,8 @@ async function run() {
   } catch (err) {
     titleEl.textContent = '当前页面无法提取';
     badgeEl.textContent = '受限页面';
-    previewEl.value = String(err?.message || err);
+    currentView = 'raw';
+    updatePreviewPanels(String(err?.message || err));
   }
 }
 
@@ -161,6 +361,8 @@ tabAiTurnBtn.addEventListener('click', () => { currentMode = 'ai-turn'; render()
 tabAiAllBtn.addEventListener('click', () => { currentMode = 'ai-all'; render(); });
 tabAiReplyBtn.addEventListener('click', () => { currentMode = 'ai-reply'; render(); });
 includeThinkingEl.addEventListener('change', () => render());
+viewRichBtn.addEventListener('click', () => { currentView = 'rich'; updatePreviewPanels(previewEl.value); });
+viewRawBtn.addEventListener('click', () => { currentView = 'raw'; updatePreviewPanels(previewEl.value); });
 
 document.getElementById('pickBtn').addEventListener('click', async () => {
   if (!activeTab?.id) return;
@@ -226,12 +428,10 @@ document.getElementById('downloadBundle').addEventListener('click', async (e) =>
     btn.textContent = totalImgs ? `抓图 0/${totalImgs}…` : '打包中…';
     let fetched = [];
     if (urls.length) {
-      // 1. Primary: CORS-free extension-context fetch with no-referrer (bypasses WeChat mmbiz.qpic.cn & Zhihu anti-hotlink)
-      const extRes = await fetchRemoteImagesInExtension(urls, (d, t) => {
+      const extRes = await fetchRemoteImagesInExtension(urls, (d) => {
         btn.textContent = `抓图 ${d + inlineImgs.length}/${totalImgs}…`;
       });
       fetched = extRes.fetched;
-      // 2. Fallback: page-context fetch for any cookies/same-origin-protected images that failed above
       if (extRes.failed.length) {
         try {
           await ensureContentScript(activeTab.id);
