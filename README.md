@@ -13,11 +13,15 @@ A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main
 
 ![18-Axis F1 Radar](assets/radar_f1_18_axes.png)
 
+### 18-Axis Unified Recall Radar (Official Benchmarks + ClipBench-20 Blogs & Social)
+
+![18-Axis Recall Radar](assets/radar_recall_18_axes.png)
+
 ### Same-Process Node/V8 Latency Dumbbell & Gzip-9 Bundle Size
 
 ![V8 Speed Dumbbell and Bundle Size](assets/speed_dumbbell_v8.png)
 
-### Zero-Weight Metadata & Article-Classification Heads (Gen 37)
+### 6-Axis Metadata & Article-Classification Radar (Zero-Weight Gen 37)
 
 ![Metadata and isArticle Heads](assets/metadata_and_isarticle.png)
 
