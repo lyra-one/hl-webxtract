@@ -45,5 +45,13 @@
     "html-to-markdown",
     "zero-dependency",
     "browser-extension"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lyra-one/hl-webxtract.git"
+  },
+  "homepage": "https://github.com/lyra-one/hl-webxtract#readme",
+  "bugs": {
+    "url": "https://github.com/lyra-one/hl-webxtract/issues"
+  }
 }
