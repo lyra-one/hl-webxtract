@@ -1,0 +1,57 @@
+{
+  "name": "hl-webxtract",
+  "version": "0.1.0",
+  "description": "Zero-dependency, zero-weight pure JavaScript HTML article, Markdown & metadata extractor evolved via Heuristic Learning (~9.9 KB gzipped).",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "./src/hl_extract.mjs",
+  "types": "./src/hl_extract.d.ts",
+  "bin": {
+    "hl-webxtract": "./bin/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/hl_extract.d.ts",
+      "browser": "./src/hl_extract.mjs",
+      "import": "./src/hl_extract.mjs"
+    }
+  },
+  "files": [
+    "src/hl_extract.mjs",
+    "src/hl_extract.d.ts",
+    "bin/cli.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "bench": "node benchmarks/run_benchmarks.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "html",
+    "article-extraction",
+    "content-extraction",
+    "readability",
+    "heuristic-learning",
+    "markdown",
+    "html-to-markdown",
+    "zero-dependency",
+    "browser-extension"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lyra-one/hl-webxtract.git"
+  },
+  "homepage": "https://github.com/lyra-one/hl-webxtract#readme",
+  "bugs": {
+    "url": "https://github.com/lyra-one/hl-webxtract/issues"
+  }
+}
