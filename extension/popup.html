@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HL Clipper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="HL" class="logo" />
+      <span>HL Clipper</span>
+    </div>
+    <span id="statusBadge" class="badge">Extracting…</span>
+  </header>
+  <section class="meta">
+    <div id="title" class="title">Loading current tab…</div>
+    <div id="metaRow" class="meta-row"></div>
+  </section>
+  <section class="preview-wrap">
+    <textarea id="preview" readonly spellcheck="false"></textarea>
+  </section>
+  <footer class="actions">
+    <button id="copyMd" class="btn primary">Copy Markdown</button>
+    <button id="copyTxt" class="btn">Copy Text</button>
+    <button id="downloadMd" class="btn">Save .md</button>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

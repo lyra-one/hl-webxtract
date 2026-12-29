@@ -1,0 +1,74 @@
+<svg viewBox="0 0 880 715" width="880" height="715" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<rect x="6" y="6" width="868" height="703" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="440" y="34" font-size="16" font-weight="600" fill="#0f172a" text-anchor="middle">18-Axis Unified F1 Radar: Official Benchmarks + Real-World Blogs &amp; Social Clippers</text>
+<g fill="none" stroke="#cbd5e1" stroke-width="0.9" stroke-dasharray="2,2">
+<circle cx="440" cy="355" r="71.5"/><circle cx="440" cy="355" r="121"/><circle cx="440" cy="355" r="170.5"/><circle cx="440" cy="355" r="220"/>
+<line x1="440" y1="355" x2="440.0" y2="135.0"/>
+<line x1="440" y1="355" x2="515.2" y2="148.3"/>
+<line x1="440" y1="355" x2="581.4" y2="186.5"/>
+<line x1="440" y1="355" x2="630.5" y2="245.0"/>
+<line x1="440" y1="355" x2="656.7" y2="316.8"/>
+<line x1="440" y1="355" x2="656.7" y2="393.2"/>
+<line x1="440" y1="355" x2="630.5" y2="465.0"/>
+<line x1="440" y1="355" x2="581.4" y2="523.5"/>
+<line x1="440" y1="355" x2="515.2" y2="561.7"/>
+<line x1="440" y1="355" x2="440.0" y2="575.0"/>
+<line x1="440" y1="355" x2="364.8" y2="561.7"/>
+<line x1="440" y1="355" x2="298.6" y2="523.5"/>
+<line x1="440" y1="355" x2="249.5" y2="465.0"/>
+<line x1="440" y1="355" x2="223.3" y2="393.2"/>
+<line x1="440" y1="355" x2="223.3" y2="316.8"/>
+<line x1="440" y1="355" x2="249.5" y2="245.0"/>
+<line x1="440" y1="355" x2="298.6" y2="186.5"/>
+<line x1="440" y1="355" x2="364.8" y2="148.3"/>
+</g>
+<path d="M 440.0 142.9 C 468.8 146.4, 481.9 155.5, 508.9 165.8 C 535.9 176.0, 555.2 175.6, 575.0 194.1 C 594.9 212.5, 602.1 231.6, 608.1 258.0 C 614.0 284.3, 606.7 300.9, 604.8 325.9 C 602.9 350.9, 600.1 359.0, 598.6 383.0 C 597.0 406.9, 614.4 434.1, 597.1 445.7 C 579.8 457.2, 534.7 435.0, 511.9 440.7 C 489.2 446.4, 497.7 484.3, 483.3 474.1 C 469.0 463.9, 461.2 379.2, 440.0 389.9 C 418.8 400.5, 404.3 502.2, 377.2 527.5 C 350.1 552.8, 330.0 529.0, 304.6 516.4 C 279.1 503.8, 260.3 490.4, 250.0 464.7 C 239.6 439.0, 256.2 417.3, 252.8 388.0 C 249.3 358.8, 230.4 345.4, 232.7 318.4 C 235.0 291.5, 250.5 279.4, 264.0 253.4 C 277.6 227.4, 280.1 209.4, 300.2 188.4 C 320.4 167.4, 336.9 157.6, 364.8 148.5 C 392.8 139.3, 411.2 139.5, 440.0 142.9 Z" fill="rgba(14,165,233,0.10)" stroke="#0ea5e9" stroke-width="2.4"/>
+<path d="M 440.0 145.7 C 468.7 149.0, 481.9 156.2, 508.8 165.9 C 535.8 175.7, 554.1 176.4, 574.8 194.4 C 595.5 212.3, 602.0 230.0, 612.2 255.6 C 622.3 281.2, 623.5 296.0, 625.5 322.3 C 627.4 348.6, 628.9 363.2, 621.8 387.0 C 614.6 410.9, 607.9 426.3, 589.5 441.3 C 571.2 456.4, 552.2 458.1, 530.1 462.4 C 508.1 466.7, 497.3 440.4, 479.3 462.9 C 461.3 485.5, 462.9 555.2, 440.0 575.0 C 417.1 594.8, 393.0 572.0, 364.8 561.7 C 336.5 551.4, 320.3 543.6, 298.6 523.5 C 276.9 503.4, 269.1 487.6, 256.2 461.1 C 243.2 434.7, 238.3 419.9, 233.7 391.4 C 229.1 362.9, 227.9 346.6, 233.3 318.6 C 238.6 290.5, 247.1 277.4, 260.4 251.3 C 273.8 225.3, 279.3 208.8, 300.2 188.4 C 321.2 168.1, 337.2 157.9, 365.2 149.4 C 393.1 140.8, 411.3 142.4, 440.0 145.7 Z" fill="rgba(234,88,12,0.09)" stroke="#ea580c" stroke-width="2.8"/>
+<g font-size="10" font-weight="600" text-anchor="middle">
+<text x="440" y="123" fill="#c2410c">0.946</text><text x="440" y="159" fill="#0369a1">0.960</text>
+<text x="524" y="138" fill="#c2410c">0.905</text><text x="502" y="179" fill="#0369a1">0.906</text>
+<text x="594" y="176" fill="#c2410c">0.948</text><text x="562" y="206" fill="#0369a1">0.950</text>
+<text x="644" y="239" fill="#c2410c">0.893</text><text x="592" y="264" fill="#0369a1">0.869</text>
+<text x="668" y="317" fill="#c2410c">0.840</text><text x="586" y="331" fill="#0369a1">0.734</text>
+<text x="668" y="398" fill="#c2410c">0.821</text><text x="580" y="384" fill="#0369a1">0.702</text>
+<text x="643" y="476" fill="#c2410c">0.761</text><text x="580" y="446" fill="#0369a1">0.805</text>
+<text x="590" y="536" fill="#c2410c">0.597</text><text x="515" y="432" fill="#0369a1">0.454</text>
+<text x="522" y="576" fill="#c2410c">0.469</text><text x="486" y="490" fill="#0369a1">0.529</text>
+<text x="440" y="592" fill="#c2410c">1.000</text><text x="440" y="405" fill="#0369a1">0.065</text>
+<text x="358" y="576" fill="#c2410c">1.000</text><text x="382" y="518" fill="#0369a1">0.816</text>
+<text x="290" y="536" fill="#c2410c">1.000</text><text x="318" y="508" fill="#0369a1">0.953</text>
+<text x="236" y="476" fill="#c2410c">0.961</text><text x="268" y="458" fill="#0369a1">0.997</text>
+<text x="210" y="398" fill="#c2410c">0.947</text><text x="272" y="388" fill="#0369a1">0.849</text>
+<text x="210" y="317" fill="#c2410c">0.949</text><text x="255" y="324" fill="#0369a1">0.952</text>
+<text x="236" y="239" fill="#c2410c">0.936</text><text x="282" y="259" fill="#0369a1">0.915</text>
+<text x="286" y="176" fill="#c2410c">0.987</text><text x="318" y="201" fill="#0369a1">0.987</text>
+<text x="356" y="138" fill="#c2410c">0.994</text><text x="378" y="164" fill="#0369a1">0.999</text>
+</g>
+<g font-size="11" font-weight="600" text-anchor="middle">
+<rect x="382" y="75" width="116" height="22" rx="3" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5"/><text x="440" y="90" fill="#0f172a">AEB Blind (54)</text>
+<rect x="505" y="92" width="106" height="22" rx="3" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5"/><text x="558" y="107" fill="#0f172a">Andy (424)</text>
+<rect x="602" y="138" width="122" height="22" rx="3" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5"/><text x="663" y="153" fill="#0f172a">WCXB Article</text>
+<rect x="676" y="208" width="118" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="735" y="223" fill="#0f172a">WCXB Docs</text>
+<rect x="708" y="298" width="122" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="769" y="313" fill="#0f172a">WCXB Service</text>
+<rect x="708" y="390" width="122" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="769" y="405" fill="#0f172a">WCXB Forum</text>
+<rect x="676" y="478" width="122" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="737" y="493" fill="#0f172a">WCXB Product</text>
+<rect x="602" y="548" width="122" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="663" y="563" fill="#0f172a">WCXB Listing</text>
+<rect x="505" y="594" width="122" height="22" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/><text x="566" y="609" fill="#0f172a">WCXB Collect</text>
+<rect x="385" y="611" width="110" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="440" y="626" fill="#0f172a">Hacker News</text>
+<rect x="260" y="594" width="106" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="313" y="609" fill="#0f172a">X / Twitter</text>
+<rect x="168" y="548" width="104" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="220" y="563" fill="#0f172a">Zhihu Column</text>
+<rect x="92" y="478" width="106" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="145" y="493" fill="#0f172a">WeChat MP</text>
+<rect x="52" y="390" width="114" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="109" y="405" fill="#0f172a">OpenAI Blog</text>
+<rect x="46" y="298" width="120" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="106" y="313" fill="#0f172a">Anthropic Blog</text>
+<rect x="92" y="208" width="108" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="146" y="223" fill="#0f172a">ArXiv HTML</text>
+<rect x="168" y="138" width="106" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="221" y="153" fill="#0f172a">Terence Tao</text>
+<rect x="268" y="92" width="108" height="22" rx="3" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/><text x="322" y="107" fill="#0f172a">Overreacted</text>
+</g>
+<rect x="20" y="648" width="335" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<rect x="30" y="657" width="14" height="9" fill="none" stroke="#0ea5e9" stroke-width="1.6"/><text x="50" y="665" font-size="10.5" fill="#1e293b">Classic News (735p)</text>
+<rect x="182" y="657" width="14" height="9" fill="none" stroke="#16a34a" stroke-width="1.6"/><text x="202" y="665" font-size="10.5" fill="#1e293b">WCXB Non-Article (254p)</text>
+<rect x="30" y="675" width="14" height="9" fill="none" stroke="#ea580c" stroke-width="1.6"/><text x="50" y="683" font-size="10.5" fill="#1e293b">Real-World Blogs &amp; Social Clippers (ClipBench-20)</text>
+<rect x="506" y="648" width="354" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<rect x="518" y="657" width="18" height="8" rx="2" fill="#ea580c"/><text x="542" y="665" font-size="10.5" fill="#1e293b">HL-WebXtract Gen 36 (9.88 KB · WCXB 0.8488 · 3.4x faster)</text>
+<rect x="518" y="675" width="18" height="8" rx="2" fill="#0ea5e9"/><text x="542" y="683" font-size="10.5" fill="#1e293b">webxtract v0.0.7 (96.22 KB · WCXB 0.8188)</text>
+</svg>

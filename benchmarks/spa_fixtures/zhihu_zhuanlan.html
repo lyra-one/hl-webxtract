@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>大模型推理工程的核心权衡 - 知乎</title></head>
+<body class="Entry-body">
+<header class="AppHeader" role="banner">
+  <nav class="AppHeader-Tabs"><a href="/">首页</a><a href="/follow">关注</a><a href="/hot">热榜</a><a href="/explore">发现</a></nav>
+  <div class="SearchBar"><input placeholder="搜索你感兴趣的内容"/><button>提问</button></div>
+</header>
+<div class="Modal-wrapper SignFlowModal" role="dialog">
+  <div class="SignContainer-content"><h3>登录知乎，享受更多权益</h3><p>扫码登录或验证码登录，查看完整回答与专业讨论。</p><button>立即登录</button></div>
+</div>
+<main role="main" class="App-main">
+  <div class="Post-content">
+    <article class="Post-Main Post-NormalMain">
+      <header class="Post-Header">
+        <h1 class="Post-Title">大模型推理工程的核心权衡：算力、显存与通信的三角置换</h1>
+        <div class="Post-Author"><div class="AuthorInfo"><span class="UserLink">系统架构笔记</span><button>关注他</button></div></div>
+      </header>
+      <div class="Post-RichTextContainer">
+        <div class="RichText ztext Post-RichText css-1g0fqss">
+          <p data-pid="p0">在大模型推理工程中，所有系统级优化本质上都是算力、显存带宽与通信延迟三者之间的资源置换。无论是 KV Cache 复用、PagedAttention，还是 Prefill 与 Decode 阶段的 PD 分离，核心目标都是围绕 TTFT、TPOT 和单位成本吞吐这三个指标做帕累托前沿推进。</p><p data-pid="p1">从分层架构来看，现代 LLM 推理引擎可以清晰地拆分为业务接入层、调度执行层与底层算子层。调度层承担了绝大多数吞吐优化的职责，包括 Continuous Batching、Chunked Prefill、Prefix Cache 命中率优化以及 Overlap Scheduler。</p><p data-pid="p2">值得注意的是，Overlap Scheduler 在高并发场景下并非免费午餐。如果 CPU 侧的调度准备时间超过单个 Decode Step 的 GPU 执行窗口，或者在特定约束下破坏了连续批处理的动态组批效率，反而会导致尾延迟抖动。</p><p data-pid="p3">对于显存受限但算力富余的在线服务，Prefill/Decode 分离架构通过将计算密集型的首字生成与访存密集型的自回归解码解耦到不同节点，可以显著降低长上下文请求对短请求 TPOT 的干扰，同时让 KV Cache 传输通过 RDMA 高速互联完成。</p><p data-pid="p4">进一步来看，投机解码（Speculative Decoding）和 MTP 多令牌预测本质上是用富余的 Decode 算力换取更少的串行访存轮数。在低 batch 负载下，它是压低延迟的利器；但在满载高吞吐集群中，如果草稿模型验收率不足，反而会挤占主模型算力预算。</p><p data-pid="p5">因此，工程实践中不存在脱离负载特征的银弹。在引入任何新特性前，都应当先用真实的请求长度分布、并发曲线和 SLA 目标构建端到端基准，量化它省下了什么资源、又支付了什么隐性代价。</p>
+        </div>
+      </div>
+      <div class="ContentItem-time">发布于 2026-09-13 10:24 · IP 属地上海</div>
+      <div class="Post-topicsAndReviewer"><a class="TopicLink">大语言模型</a><a class="TopicLink">AI Infra</a><a class="TopicLink">推理优化</a></div>
+      <div class="ContentItem-actions"><button>赞同 1.2K</button><button>收藏 845</button><button>喜欢</button><button>分享</button></div>
+    </article>
+    <div class="Comments-container">
+      <div class="Topbar-title"><h2>128 条评论</h2></div>
+      <div class="CommentListV2">
+        <div class="CommentItemV2"><span class="UserLink">路人甲</span><p>写得非常透彻，尤其是关于 Overlap Scheduler 在高负载下反而影响组批效率的观察，我们线上也踩过同样的坑！</p></div>
+        <div class="CommentItemV2"><span class="UserLink">GPU调优师</span><p>请问 PD 分离在单机 8 卡 H20 上收益大吗？还是必须跨机 RDMA 才有明显提升？求大佬指点一下具体参数配置。</p></div>
+      </div>
+    </div>
+    <section class="Recommendations-Main">
+      <h3>推荐阅读</h3>
+      <div class="Recommendations-List">
+        <article class="Post-Card"><a href="/p/101">从零手写 FlashAttention-3：Warp Specialization 实战指南</a></article>
+        <article class="Post-Card"><a href="/p/102">KV Cache 量化压缩综述：FP8 与 INT4 在长上下文下的精度损失</a></article>
+        <article class="Post-Card"><a href="/p/103">为什么说 MoE 架构正在重塑数据中心网络拓扑？</a></article>
+      </div>
+    </section>
+  </div>
+</main>
+</body></html>

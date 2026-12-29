@@ -1,0 +1,162 @@
+[
+  {
+    "id": "wechat_ai",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://mp.weixin.qq.com/s/G1Kmh09T1L9lKFqGL1r99A",
+    "fixture_file": null,
+    "gt_chars": 5140
+  },
+  {
+    "id": "wechat_essay",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://mp.weixin.qq.com/s/_3Vx9ipLWuvM7yEGTbfPog",
+    "fixture_file": null,
+    "gt_chars": 13856
+  },
+  {
+    "id": "hn_ask",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://news.ycombinator.com/item?id=51092820",
+    "fixture_file": null,
+    "gt_chars": 2357
+  },
+  {
+    "id": "terrytao",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://terrytao.wordpress.com/2026/12/21/frankenstein-or-what-not-to-do-when-creating-new-gods/",
+    "fixture_file": null,
+    "gt_chars": 26031
+  },
+  {
+    "id": "anthropic_eng",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://www.anthropic.com/engineering/building-effective-agents",
+    "fixture_file": null,
+    "gt_chars": 17721
+  },
+  {
+    "id": "openai_eng",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://openai.com/index/introducing-swe-bench-verified/",
+    "fixture_file": null,
+    "gt_chars": 19956
+  },
+  {
+    "id": "karpathy_blog",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://karpathy.github.io/2019/04/25/recipe/",
+    "fixture_file": null,
+    "gt_chars": 22423
+  },
+  {
+    "id": "overreacted",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://overreacted.io/a-complete-guide-to-useeffect/",
+    "fixture_file": null,
+    "gt_chars": 60775
+  },
+  {
+    "id": "cloudflare",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://blog.cloudflare.com/pingora-open-source/",
+    "fixture_file": null,
+    "gt_chars": 9301
+  },
+  {
+    "id": "github_readme",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://github.com/taehnkim/webxtract",
+    "fixture_file": null,
+    "gt_chars": 7023
+  },
+  {
+    "id": "substack",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://www.interconnects.ai/p/deepseek-v3-and-the-actual-cost-of",
+    "fixture_file": null,
+    "gt_chars": 17114
+  },
+  {
+    "id": "arxiv_html",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://arxiv.org/html/2402.03300v1",
+    "fixture_file": null,
+    "gt_chars": 87946
+  },
+  {
+    "id": "lilianweng",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://lilianweng.github.io/posts/2023-06-23-agent/",
+    "fixture_file": null,
+    "gt_chars": 42581
+  },
+  {
+    "id": "pg_essay",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://paulgraham.com/superlinear.html",
+    "fixture_file": null,
+    "gt_chars": 25518
+  },
+  {
+    "id": "hf_blog",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://huggingface.co/blog/llama31",
+    "fixture_file": null,
+    "gt_chars": 28631
+  },
+  {
+    "id": "ruanyifeng",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://www.ruanyifeng.com/blog/2024/01/weekly-issue-286.html",
+    "fixture_file": null,
+    "gt_chars": 6640
+  },
+  {
+    "id": "cnblogs_infra",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://www.cnblogs.com/cswuyg/p/22956008",
+    "fixture_file": null,
+    "gt_chars": 10784
+  },
+  {
+    "id": "juejin_pd",
+    "type": "live_url",
+    "category": "blog",
+    "url": "https://juejin.cn/post/7552046784118947883",
+    "fixture_file": null,
+    "gt_chars": 17190
+  },
+  {
+    "id": "zhihu_zhuanlan",
+    "type": "spa_fixture",
+    "category": "blog",
+    "url": "https://zhuanlan.zhihu.com/p/fixture-llm-infra",
+    "fixture_file": "spa_fixtures/zhihu_zhuanlan.html",
+    "gt_chars": 758
+  },
+  {
+    "id": "x_twitter_thread",
+    "type": "spa_fixture",
+    "category": "blog",
+    "url": "https://x.com/fixture/status/thread",
+    "fixture_file": "spa_fixtures/x_twitter_thread.html",
+    "gt_chars": 874
+  }
+]

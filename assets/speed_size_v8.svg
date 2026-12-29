@@ -1,0 +1,45 @@
+<svg viewBox="0 0 820 280" width="820" height="280" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<rect x="0" y="0" width="820" height="280" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<text x="20" y="26" font-size="14.5" font-weight="600" fill="#0f172a">Same-Process Node/V8 Median Latency &amp; Gzip-9 Bundle Size (1,136 Pages)</text>
+<g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3">
+<line x1="185" y1="44" x2="185" y2="170"/><line x1="314.3" y1="44" x2="314.3" y2="170"/>
+<line x1="412.1" y1="44" x2="412.1" y2="170"/><line x1="510" y1="44" x2="510" y2="170"/>
+<line x1="607.8" y1="44" x2="607.8" y2="170"/><line x1="665" y1="44" x2="665" y2="170"/>
+</g>
+<g font-size="10.5" fill="#64748b" text-anchor="middle">
+<text x="185" y="185">2 ms</text><text x="314.3" y="185">5 ms</text><text x="412.1" y="185">10 ms</text><text x="510" y="185">20 ms</text><text x="607.8" y="185">40 ms</text><text x="665" y="185">60 ms</text>
+</g>
+<g font-size="11.5" fill="#1e293b">
+<rect x="16" y="48" width="788" height="26" rx="4" fill="#f8fafc"/>
+<text x="24" y="65">ClipBench-20 (20p)</text>
+<line x1="467.1" y1="61" x2="616.7" y2="61" stroke="#f97316" stroke-width="2.8"/>
+<circle cx="616.7" cy="61" r="5" fill="#0ea5e9"/><circle cx="467.1" cy="61" r="5.5" fill="#ea580c"/>
+<text x="458" y="64.5" font-size="10" fill="#c2410c" text-anchor="end">14.8</text><text x="625" y="64.5" font-size="10" fill="#0369a1">42.6 ms</text>
+<rect x="712" y="52" width="78" height="18" rx="9" fill="#ffedd5"/><text x="751" y="64.5" font-size="10" font-weight="600" fill="#c2410c" text-anchor="middle">2.89x faster</text>
+<text x="24" y="95">WCXB Test (511p)</text>
+<line x1="328.5" y1="91" x2="499.3" y2="91" stroke="#f97316" stroke-width="2.8"/>
+<circle cx="499.3" cy="91" r="5" fill="#0ea5e9"/><circle cx="328.5" cy="91" r="5.5" fill="#ea580c"/>
+<text x="319" y="94.5" font-size="10" fill="#c2410c" text-anchor="end">5.5</text><text x="508" y="94.5" font-size="10" fill="#0369a1">18.6 ms</text>
+<rect x="712" y="82" width="78" height="18" rx="9" fill="#ffedd5"/><text x="751" y="94.5" font-size="10" font-weight="600" fill="#c2410c" text-anchor="middle">3.35x faster</text>
+<rect x="16" y="108" width="788" height="26" rx="4" fill="#f8fafc"/>
+<text x="24" y="125">AndyTheFactory (424p)</text>
+<line x1="322.8" y1="121" x2="489.5" y2="121" stroke="#f97316" stroke-width="2.8"/>
+<circle cx="489.5" cy="121" r="5" fill="#0ea5e9"/><circle cx="322.8" cy="121" r="5.5" fill="#ea580c"/>
+<text x="314" y="124.5" font-size="10" fill="#c2410c" text-anchor="end">5.3</text><text x="498" y="124.5" font-size="10" fill="#0369a1">17.3 ms</text>
+<rect x="712" y="112" width="78" height="18" rx="9" fill="#ffedd5"/><text x="751" y="124.5" font-size="10" font-weight="600" fill="#c2410c" text-anchor="middle">3.26x faster</text>
+<text x="24" y="155">AEB Blind (54p)</text>
+<line x1="273.7" y1="151" x2="443.7" y2="151" stroke="#f97316" stroke-width="2.8"/>
+<circle cx="443.7" cy="151" r="5" fill="#0ea5e9"/><circle cx="273.7" cy="151" r="5.5" fill="#ea580c"/>
+<text x="265" y="154.5" font-size="10" fill="#c2410c" text-anchor="end">3.8</text><text x="452" y="154.5" font-size="10" fill="#0369a1">12.5 ms</text>
+<rect x="712" y="142" width="78" height="18" rx="9" fill="#ffedd5"/><text x="751" y="154.5" font-size="10" font-weight="600" fill="#c2410c" text-anchor="middle">3.34x faster</text>
+</g>
+<line x1="16" y1="198" x2="804" y2="198" stroke="#e2e8f0" stroke-width="1"/>
+<text x="24" y="218" font-size="11.5" font-weight="600" fill="#1e293b">Gzip-9 Bundle</text>
+<rect x="185" y="207" width="49.3" height="13" rx="3" fill="#ea580c"/>
+<text x="242" y="217.5" font-size="10.5" font-weight="600" fill="#c2410c">HL-WebXtract Gen 36 · 9.88 KB (full metadata + Markdown + parser)</text>
+<rect x="185" y="226" width="480" height="13" rx="3" fill="#0ea5e9"/>
+<text x="672" y="236.5" font-size="10.5" font-weight="600" fill="#0369a1">96.22 KB</text>
+<rect x="712" y="212" width="78" height="20" rx="10" fill="#ffedd5"/><text x="751" y="225.5" font-size="10.5" font-weight="600" fill="#c2410c" text-anchor="middle">9.7x smaller</text>
+<circle cx="28" cy="262" r="5" fill="#ea580c"/><text x="39" y="266" font-size="11" fill="#1e293b">HL-WebXtract (zero dependencies, zero ML weights)</text>
+<circle cx="360" cy="262" r="4.5" fill="#0ea5e9"/><text x="371" y="266" font-size="11" fill="#1e293b">webxtract v0.0.7 (6 quantized GBDT models)</text>
+</svg>
