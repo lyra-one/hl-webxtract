@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "HL Clipper \u2014 Zero-Weight Article & Markdown Extractor",
-  "version": "0.2.0",
-  "description": "Clip full articles, selected text, or single Zhihu/X/forum answers as clean Markdown with YAML frontmatter \u2014 100% local, zero dependencies.",
+  "name": "HL Clipper — Zero-Weight Article, Markdown & AI Chat Extractor",
+  "version": "0.3.0",
+  "description": "Clip full articles, selected text, single Zhihu/X answers, or ChatGPT/Claude/Gemini/DeepSeek single-turn & full conversations as clean Markdown — 100% local, zero dependencies.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -25,22 +25,21 @@
       "run_at": "document_idle"
     }
   ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "commands": {
     "clip-smart": {
       "suggested_key": {
         "default": "Alt+Shift+C",
         "mac": "Alt+Shift+C"
       },
-      "description": "Smart clip selection or full article as Markdown"
-    }
-  },
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "HL Clipper",
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
+      "description": "Clip selection, current AI turn, or full article as Markdown"
     }
   },
   "icons": {

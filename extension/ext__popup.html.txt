@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>HL Clipper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="HL" class="logo" />
+      <span>HL Clipper</span>
+      <span class="ver">v0.3</span>
+    </div>
+    <span id="statusBadge" class="badge">提取中…</span>
+  </header>
+
+  <div class="mode-bar">
+    <div id="modeTabs" class="tabs" hidden>
+      <button id="tabSel" class="tab">选中片段</button>
+      <button id="tabPage" class="tab active">整页正文</button>
+    </div>
+    <div id="aiTabs" class="tabs" hidden>
+      <button id="tabAiTurn" class="tab active">本轮 Q+A</button>
+      <button id="tabAiAll" class="tab">全部轮次</button>
+      <button id="tabAiReply" class="tab">单条回复</button>
+    </div>
+    <button id="pickBtn" class="btn-pick" title="高亮页面中的单条回答或 AI 对话并点击复制（AI 页支持 Tab 切换粒度）">点选块</button>
+  </div>
+
+  <div id="aiOptions" class="ai-options" hidden>
+    <label class="toggle-label">
+      <input type="checkbox" id="includeThinking" />
+      <span>包含思考过程（Thinking 折叠块）</span>
+    </label>
+  </div>
+
+  <section class="meta">
+    <div id="title" class="title">正在读取当前标签页…</div>
+    <div id="metaRow" class="meta-row"></div>
+  </section>
+
+  <section class="preview-wrap">
+    <textarea id="preview" readonly spellcheck="false"></textarea>
+  </section>
+
+  <footer class="actions">
+    <button id="copyMd" class="btn primary">复制 Markdown</button>
+    <button id="downloadBundle" class="btn" title="抓取正文图片并打包为本地 .md + assets/ 离线包，绕过防盗链">离线图文包</button>
+    <button id="downloadMd" class="btn">下载 .md</button>
+  </footer>
+  <div id="hintText" class="hint">右键任意知乎回答 / X 帖子 / AI 对话可直接单条或按轮次剪藏 · Alt+Shift+C</div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
