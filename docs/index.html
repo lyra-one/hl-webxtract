@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HL Clipper v0.2.0 交互式界面预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+    padding: 20px;
+    color: #0f172a;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+  .head h1 { font-size: 18px; font-weight: 700; }
+  .head span { font-size: 12.5px; color: #64748b; }
+  .grid { display: grid; grid-template-columns: minmax(320px, 430px) minmax(320px, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .col-label { font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 8px; }
+
+  /* Real extension/popup.css */
+  .popup-frame {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    padding: 14px;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; }
+  .logo { width: 20px; height: 20px; border-radius: 4px; }
+  .ver { font-size: 11px; color: #64748b; font-weight: 500; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #ffedd5; color: #c2410c; }
+  .mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .tabs { display: flex; background: #f1f5f9; border-radius: 7px; padding: 2px; gap: 2px; }
+  .tab { border: none; background: transparent; color: #475569; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
+  .tab.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+  .btn-pick { margin-left: auto; padding: 5px 10px; border-radius: 6px; border: 1px solid #fdba74; background: #fff7ed; color: #c2410c; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .btn-pick.picking { background: #ea580c; border-color: #ea580c; color: #ffffff; }
+  .meta { margin-bottom: 9px; }
+  .title { font-size: 13.5px; font-weight: 600; line-height: 1.35; margin-bottom: 3px; color: #0f172a; }
+  .meta-row { font-size: 11.5px; color: #64748b; }
+  .preview-wrap { margin-bottom: 10px; }
+  textarea {
+    width: 100%; height: 245px; padding: 10px; font-size: 11.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; color: #1e293b;
+    resize: vertical; outline: none;
+  }
+  .actions { display: flex; gap: 8px; margin-bottom: 8px; }
+  .btn { flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #f8fafc; }
+  .btn.primary { background: #ea580c; border-color: #ea580c; color: #ffffff; }
+  .btn.primary:hover { background: #c2410c; }
+  .hint { font-size: 11px; color: #64748b; text-align: center; }
+
+  /* Interactive Zhihu Multi-Answer Demo */
+  .browser-frame {
+    background: #ffffff; border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    overflow: hidden; position: relative;
+  }
+  .browser-bar { height: 36px; background: #e2e8f0; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+  .url-bar { flex: 1; margin-left: 6px; background: #ffffff; border-radius: 6px; padding: 3px 10px; font-size: 11.5px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zhihu-body { padding: 14px 16px 24px; background: #f6f6f6; position: relative; min-height: 440px; }
+  .q-title { font-size: 15.5px; font-weight: 700; color: #121212; margin-bottom: 12px; background: #fff; padding: 12px 14px; border-radius: 6px; }
+  .ans-card {
+    background: #fff; border-radius: 6px; padding: 13px 15px; margin-bottom: 12px; position: relative;
+    font-size: 12.8px; line-height: 1.65; color: #1e293b; border: 2px solid transparent; transition: all 0.12s ease; cursor: pointer;
+  }
+  .ans-card:hover, .ans-card.picked { border-color: #ea580c; background: rgba(234, 88, 12, 0.04); }
+  .ans-card .pick-tag {
+    display: none; position: absolute; top: -11px; right: 10px;
+    background: #ea580c; color: #fff; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 4px;
+  }
+  .ans-card:hover .pick-tag, .ans-card.picked .pick-tag { display: block; }
+  .ans-author { font-size: 12.5px; font-weight: 600; color: #0f172a; margin-bottom: 5px; }
+  .ans-author span { font-weight: 400; color: #64748b; margin-left: 6px; font-size: 11px; }
+  .ctx-menu {
+    display: none; position: absolute; width: 230px; background: #ffffff; border-radius: 8px; padding: 5px 0;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.08); font-size: 12px; z-index: 20;
+  }
+  .ctx-item { padding: 7px 13px; cursor: pointer; }
+  .ctx-item:hover { background: #f8fafc; }
+  .ctx-item.hl { background: #fff7ed; color: #c2410c; font-weight: 600; }
+  .ctx-sep { height: 1px; background: #e2e8f0; margin: 4px 0; }
+  .toast {
+    position: absolute; bottom: 14px; right: 14px; padding: 9px 14px; border-radius: 8px;
+    background: #0f172a; color: #ffffff; font-size: 12px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28); opacity: 0; transition: opacity 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>HL Clipper v0.2.0 交互式界面预览</h1>
+    <span>直接点击右侧任意知乎回答（或右键）体验单条剪藏，左侧同步更新真实 Markdown 输出</span>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="col-label">① Popup 弹窗（1:1 还原 extension/popup.html + popup.css）</div>
+      <div class="popup-frame">
+        <header class="top">
+          <div class="brand">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAg0lEQVR42u3asQ2AMAxEUQ/AgOxfsgQMgIISsCzf8S2lv1fYReyIhTr27ax4kVVVgdNBXYK/gnQNP4XoHv4RoRJ+iJAGqIW/IQAA+ABQDf9fQEUBAACAKQQAAE0MAAAAxigAANlNDAAAAKYQf6MAALhsafyWfPJrVotFt8WpgcWxh1JdCzUECyOP4WMAAAAASUVORK5CYII=" class="logo" alt="HL" />
+            <span>HL Clipper</span>
+            <span class="ver">v0.2</span>
+          </div>
+          <span id="badge" class="badge">文章</span>
+        </header>
+        <div class="mode-bar">
+          <div class="tabs">
+            <button id="tabSel" class="tab">选中片段</button>
+            <button id="tabPage" class="tab active">整页正文</button>
+          </div>
+          <button id="pickBtn" class="btn-pick">点选块</button>
+        </div>
+        <section class="meta">
+          <div id="titleEl" class="title"></div>
+          <div id="metaEl" class="meta-row"></div>
+        </section>
+        <section class="preview-wrap">
+          <textarea id="preview" readonly spellcheck="false"></textarea>
+        </section>
+        <footer class="actions">
+          <button id="copyMd" class="btn primary">复制 Markdown</button>
+          <button id="copyTxt" class="btn">纯文本</button>
+          <button id="dlMd" class="btn">下载 .md</button>
+        </footer>
+        <div class="hint">右键任意知乎回答 / X 帖子可直接单条复制 · 快捷键 Alt+Shift+C</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="col-label">② 知乎多回答页：悬停橙框高亮 + 点击或右键单条复制 + Toast</div>
+      <div class="browser-frame">
+        <div class="browser-bar">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <div class="url-bar">https://www.zhihu.com/question/689120411</div>
+        </div>
+        <div class="zhihu-body" id="zhihuArea">
+          <div class="q-title">大模型推理工程中，算力、显存与通信该如何权衡？</div>
+
+          <div class="ans-card" data-idx="0">
+            <div class="pick-tag">点击剪藏 · 知乎回答</div>
+            <div class="ans-author">回答 1 · 推理优化笔记 <span>2026-12-18 · 412 赞同</span></div>
+            <p>最容易被忽略的瓶颈其实是 All-Reduce 通信延迟。当 Tensor Parallelism 跨节点扩展时，如果网络带宽跟不上，增加 GPU 数量反而会拉高单 token 延迟，这时候用 EP + DP 混合并行往往比纯 TP 更划算。</p>
+          </div>
+
+          <div class="ans-card picked" data-idx="1">
+            <div class="pick-tag">点击剪藏 · 知乎回答</div>
+            <div class="ans-author">回答 2 · 系统架构师 <span>2026-12-20 · 1.4K 赞同</span></div>
+            <p>在大模型推理系统中，Prefill 阶段通常是 Compute-bound，而 Decode 阶段受限于 KV Cache 带宽，属于 Memory-bound。通过 PD 分离与量化 KV Cache，可以在保证 TTFT 的同时显著提升吞吐。</p>
+          </div>
+
+          <div class="ctx-menu" id="ctxMenu">
+            <div class="ctx-item">复制</div>
+            <div class="ctx-sep"></div>
+            <div class="ctx-item hl" id="ctxBlock">HL Clipper：复制这条回答 / 当前块</div>
+            <div class="ctx-item" id="ctxSel">HL Clipper：复制选中内容为 Markdown</div>
+            <div class="ctx-item" id="ctxPage">HL Clipper：剪藏整页为 Markdown</div>
+          </div>
+          <div class="toast" id="toast">已复制 知乎回答 Markdown</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FULL_MD = "---\ntitle: \"大模型推理工程的核心权衡：算力、显存与通信的三角置换\"\nauthors: [\"系统架构笔记关注他\"]\nsource: https://zhuanlan.zhihu.com/p/689120411\n---\n\n# 大模型推理工程的核心权衡：算力、显存与通信的三角置换\n\n在大模型推理工程中，所有系统级优化本质上都是算力、显存带宽与通信延迟三者之间的资源置换。无论是 KV Cache 复用、PagedAttention，还是 Prefill 与 Decode 阶段的 PD 分离，核心目标都是围绕 TTFT、TPOT 和单位成本吞吐这三个指标做帕累托前沿推进。\n\n从分层架构来看，现代 LLM 推理引擎可以清晰地拆分为业务接入层、调度执行层与底层算子层。调度层承担了绝大多数吞吐优化的职责，包括 Continuous Batching、Chunked Prefill、Prefix Cache 命中率优化以及 Overlap Scheduler。\n\n值得注意的是，Overlap Scheduler 在高并发场景下并非免费午餐。如果 CPU 侧的调度准备时间超过单个 Decode Step 的 GPU 执行窗口，或者在特定约束下破坏了连续批处理的动态组批效率，反而会导致尾延迟抖动。\n\n对于显存受限但算力富余的在线服务，Prefill/Decode 分离架构通过将计算密集型的首字生成与访存密集型的自回归解码解耦到不同节点，可以显著降低长上下文请求对短请求 TPOT 的干扰，同时让 KV Cache 传输通过 RDMA 高速互联完成。\n\n进一步来看，投机解码（Speculative Decoding）和 MTP 多令牌预测本质上是用富余的 Decode 算力换取更少的串行访存轮数。在低 batch 负载下，它是压低延迟的利器；但在满载高吞吐集群中，如果草稿模型验收率不足，反而会挤占主模型算力预算。\n\n因此，工程实践中不存在脱离负载特征的银弹。在引入任何新特性前，都应当先用真实的请求长度分布、并发曲线和 SLA 目标构建端到端基准，量化它省下了什么资源、又支付了什么隐性代价。";
+const FULL_TITLE = "大模型推理工程的核心权衡：算力、显存与通信的三角置换";
+const SEL_MD = "在大模型推理系统中，Prefill 阶段通常是 Compute-bound，而 Decode 阶段受限于 KV Cache 带宽，属于 Memory-bound。通过 PD 分离与量化 KV Cache，可以在保证 TTFT 的同时显著提升吞吐。";
+const ANSWERS = [
+  {
+    author: '推理优化笔记',
+    date: '2026-12-18',
+    url: 'https://www.zhihu.com/question/689120411/answer/35001122',
+    body: '最容易被忽略的瓶颈其实是 All-Reduce 通信延迟。当 Tensor Parallelism 跨节点扩展时，如果网络带宽跟不上，增加 GPU 数量反而会拉高单 token 延迟，这时候用 EP + DP 混合并行往往比纯 TP 更划算。'
+  },
+  {
+    author: '系统架构师',
+    date: '2026-12-20',
+    url: 'https://www.zhihu.com/question/689120411/answer/35008899',
+    body: '在大模型推理系统中，Prefill 阶段通常是 Compute-bound，而 Decode 阶段受限于 KV Cache 带宽，属于 Memory-bound。通过 PD 分离与量化 KV Cache，可以在保证 TTFT 的同时显著提升吞吐。'
+  }
+];
+
+const titleEl = document.getElementById('titleEl');
+const metaEl = document.getElementById('metaEl');
+const preview = document.getElementById('preview');
+const badge = document.getElementById('badge');
+const tabSel = document.getElementById('tabSel');
+const tabPage = document.getElementById('tabPage');
+const pickBtn = document.getElementById('pickBtn');
+const toast = document.getElementById('toast');
+const ctxMenu = document.getElementById('ctxMenu');
+let ctxIdx = 1;
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+function showPage() {
+  tabPage.classList.add('active'); tabSel.classList.remove('active');
+  badge.textContent = '文章';
+  titleEl.textContent = FULL_TITLE;
+  metaEl.textContent = '作者 系统架构师 · 2026-12-20 · ' + FULL_MD.length + ' 字 · 4.2 ms';
+  preview.value = FULL_MD;
+}
+
+function showSel() {
+  tabSel.classList.add('active'); tabPage.classList.remove('active');
+  badge.textContent = '选中片段';
+  titleEl.textContent = FULL_TITLE;
+  metaEl.textContent = '仅选中片段 · ' + SEL_MD.length + ' 字 · 0.6 ms';
+  preview.value = SEL_MD;
+}
+
+function clipAnswer(idx) {
+  const a = ANSWERS[idx];
+  document.querySelectorAll('.ans-card').forEach((c, i) => c.classList.toggle('picked', i === idx));
+  const md = [
+    '---',
+    'title: "大模型推理工程中，算力、显存与通信该如何权衡？"',
+    'authors: ["' + a.author + '"]',
+    'published: ' + a.date,
+    'source: ' + a.url,
+    '---',
+    '',
+    a.body
+  ].join('\n');
+  badge.textContent = '知乎回答';
+  titleEl.textContent = '大模型推理工程中，算力、显存与通信该如何权衡？';
+  metaEl.textContent = '单条回答 · 作者 ' + a.author + ' · ' + a.date + ' · ' + a.body.length + ' 字';
+  preview.value = md;
+  showToast('已复制 知乎回答 Markdown（' + a.body.length + ' 字）');
+}
+
+tabPage.onclick = showPage;
+tabSel.onclick = showSel;
+pickBtn.onclick = () => {
+  pickBtn.classList.toggle('picking');
+  showToast(pickBtn.classList.contains('picking') ? '点选模式已开启：点击右侧任意回答卡片' : '已退出点选模式');
+};
+
+document.querySelectorAll('.ans-card').forEach(card => {
+  card.addEventListener('click', () => {
+    ctxMenu.style.display = 'none';
+    clipAnswer(+card.dataset.idx);
+  });
+  card.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    ctxIdx = +card.dataset.idx;
+    const rect = document.getElementById('zhihuArea').getBoundingClientRect();
+    ctxMenu.style.left = Math.min(e.clientX - rect.left, rect.width - 240) + 'px';
+    ctxMenu.style.top = Math.min(e.clientY - rect.top, rect.height - 130) + 'px';
+    ctxMenu.style.display = 'block';
+  });
+});
+
+document.addEventListener('click', (e) => { if (!ctxMenu.contains(e.target)) ctxMenu.style.display = 'none'; });
+document.getElementById('ctxBlock').onclick = () => { ctxMenu.style.display = 'none'; clipAnswer(ctxIdx); };
+document.getElementById('ctxSel').onclick = () => { ctxMenu.style.display = 'none'; showSel(); showToast('已复制选中 Markdown'); };
+document.getElementById('ctxPage').onclick = () => { ctxMenu.style.display = 'none'; showPage(); showToast('已复制整页 Markdown'); };
+document.getElementById('copyMd').onclick = () => showToast('已复制 Markdown 到剪贴板');
+document.getElementById('copyTxt').onclick = () => showToast('已复制纯文本到剪贴板');
+document.getElementById('dlMd').onclick = () => showToast('已触发 .md 文件下载');
+
+showPage();
+</script>
+</body>
+</html>

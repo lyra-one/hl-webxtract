@@ -1,84 +1,127 @@
+<div align="center">
+
+<img src="assets/logo.png" width="76" height="76" alt="HL-WebXtract Logo" />
+
 # HL-WebXtract
 
-A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main-content, Markdown, and metadata extractor evolved via **Heuristic Learning** (gradient-free code evolution) — plus a ready-to-install **Chrome MV3 Clipper Extension**, CLI, npm package, and the open-source **ClipBench-20** benchmark.
+**Clip any webpage, WeChat article, or single Zhihu / X answer into clean Markdown — 12.6 KB, zero dependencies, zero ML weights.**
 
-- **8.7× smaller** than [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (`11.05 KB` vs `96.22 KB` gzip-9, including our own monomorphic V8 HTML5 parser and full metadata heads)
-- **2.9×–3.4× faster** in the same Node/V8 runtime (`3.8–14.8 ms` median vs `12.5–42.6 ms`)
-- **Higher blind-test F1** on [WCXB Held-Out Test (511 pages)](https://github.com/Murrough-Foley/web-content-extraction-benchmark) (`0.8488` vs `0.8188`) and ClipBench-20 (`0.9723` vs `0.9209`), with higher `isArticle` accuracy (`66.5%` vs `61.4%`) and `96.2%` Title accuracy on AndyTheFactory (424 unseen pages)
-- **100% local & offline**: runs in Chrome MV3 extensions, browsers, Cloudflare Workers, and Node.js with zero external dependencies and zero ML weights
+[![License: MIT](https://img.shields.io/badge/License-MIT-18181B.svg?style=flat-square)](LICENSE)
+[![Bundle Size](https://img.shields.io/badge/gzip--9-12.65_KB-EA580C.svg?style=flat-square)](#benchmarks)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-16A34A.svg?style=flat-square)](#js--cli-api)
+[![Chrome MV3](https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3%20Extension-2563EB.svg?style=flat-square)](#install-extension)
 
-## Benchmarks (1,136 Real Pages in Node/V8)
+[Live UI Playground](https://lyra-one.github.io/hl-webxtract/) · [Install Extension](#install-extension) · [JS & CLI API](#js--cli-api) · [Benchmarks](#benchmarks)
 
-### 18-Axis Unified F1 Radar (Official Benchmarks + ClipBench-20 Blogs & Social)
+</div>
 
-![18-Axis F1 Radar](assets/radar_f1_18_axes.png)
+<br />
 
-### 18-Axis Unified Recall Radar (Official Benchmarks + ClipBench-20 Blogs & Social)
+<div align="center">
+  <img src="assets/hero_showcase.png" width="100%" alt="HL Clipper Chrome Extension Showcase" />
+</div>
 
-![18-Axis Recall Radar](assets/radar_recall_18_axes.png)
+<br />
 
-### Same-Process Node/V8 Latency Dumbbell & Gzip-9 Bundle Size
+## Why HL-WebXtract
 
-![V8 Speed Dumbbell and Bundle Size](assets/speed_dumbbell_v8.png)
+Most web clippers either ship heavy DOM + Readability + Turndown stacks or embed tens of kilobytes of quantized ML weights. **HL-WebXtract** is evolved via **Heuristic Learning** (gradient-free code evolution) into a single pure JavaScript file with its own monomorphic V8 HTML5 parser, metadata heads, and Markdown renderer.
 
-### 6-Axis Metadata & Article-Classification Radar (Zero-Weight Gen 37)
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>Single-Answer &amp; Block Picker</h3>
+      Right-click any <strong>Zhihu answer</strong>, <strong>X/Twitter post</strong>, or forum reply — or toggle the orange <strong>Block Picker</strong> — to clip just that item with per-item author, date, and permalink YAML frontmatter.
+    </td>
+    <td width="33%" valign="top">
+      <h3>WeChat &amp; CJK Native</h3>
+      Preserves short CJK chapter headings (<code>## 0引子</code>), figure captions, blockquotes, script <code>create_time</code> dates, and lazy-loaded <code>data-src</code> / <code>data-actualsrc</code> images out of the box.
+    </td>
+    <td width="33%" valign="top">
+      <h3>12.6 KB · 100% Local</h3>
+      Zero network calls, zero telemetry, zero external dependencies. Runs identically in Chrome MV3 extensions, Node.js, Cloudflare Workers, and browsers at <strong>3–4×</strong> the speed of GBDT extractors.
+    </td>
+  </tr>
+</table>
 
-![Metadata and isArticle Heads](assets/radar_metadata_6_axes.png)
+---
 
-*Strict zero-leakage protocol: HL rules were evolved only on AEB Train (90 pages), WCXB Dev samples, and ClipBench-20. WCXB Held-Out Test (511), AndyTheFactory (424), and AEB Blind Test (54) were never inspected during evolution.*
+## Install Extension
 
-## Quick Start
+HL Clipper (Manifest V3) runs directly on the live rendered DOM — so authenticated pages, WeChat articles, Zhihu threads, and X/Twitter SPAs work without any backend server.
 
-### 1. Chrome / Edge MV3 Clipper Extension (20 seconds)
+1. Download the repository (or latest extension zip) and unzip `extension/`.
+2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode** in the top right.
+3. Click **Load unpacked** and select the `extension/` folder.
+4. Press `Alt+Shift+C`, click the toolbar icon, or **right-click any answer/selection** to copy clean Markdown with YAML frontmatter.
 
-1. Open `chrome://extensions` (or `edge://extensions`)
-2. Enable **Developer mode** (top right)
-3. Click **Load unpacked** and select the `extension/` folder
-4. Visit any blog, WeChat article, Zhihu post, X thread, or ArXiv HTML paper and click **HL Clipper** to copy clean Markdown with YAML frontmatter or save `.md` locally.
+> **Try it in your browser right now:** Open the [Live Interactive UI Playground](https://lyra-one.github.io/hl-webxtract/) to test the popup, single-answer picker, YAML toggle, and Toast feedback without installing anything.
 
-Because the extension reads the live rendered DOM directly in the browser, it naturally handles client-side SPAs (X/Twitter, Zhihu) and authenticated pages without any backend server.
+---
 
-### 2. Node.js / CLI / Edge Workers / Browser ESM
+## JS & CLI API
 
 ```js
 import { extract } from './src/hl_extract.mjs';
 
-const page = extract(rawHtml, { url: 'https://example.com/post' });
+const page = extract(rawHtml, { url: 'https://mp.weixin.qq.com/s/...' });
 console.log({
   isArticle: page.isArticle,
   title: page.title,
   authors: page.authors,
   publishedAt: page.publishedAt,
-  bodyText: page.bodyText,
   markdown: page.markdown
 });
 ```
 
-CLI usage:
-
 ```bash
+# Extract clean Markdown or JSON from the command line
 npx hl-webxtract page.html --format markdown
 cat page.html | npx hl-webxtract --format json
 ```
 
-## Open-Source ClipBench-20
+---
 
-`benchmarks/clipbench20_manifest.json` lists all 20 real-world clipper targets (18 live-fetched URLs across WeChat MP, Hacker News, Terence Tao, OpenAI, Anthropic, Karpathy, Overreacted, Cloudflare, GitHub README, Substack, ArXiv HTML, Lil'Log, Paul Graham, Hugging Face, Ruanyifeng, CNBlogs, and Juejin, plus 2 faithful post-hydration SPA fixtures in `benchmarks/spa_fixtures/` for Zhihu and X/Twitter).
+## Benchmarks
 
-```bash
-npm test
-npm run bench
-```
+Evaluated in the **same Node/V8 process** across **1,136 real pages** against [`webxtract`](https://github.com/taehnkim/webxtract) v0.0.7 (6 quantized GBDT models, `96.22 KB` gzip-9) under a strict zero-leakage protocol (WCXB Held-Out Test 511, AndyTheFactory 424, and AEB Blind 54 were never inspected during evolution).
 
-## Acknowledgments & Cited Repositories
+| Benchmark / Metric | HL-WebXtract | `webxtract` v0.0.7 | Delta |
+| :--- | :---: | :---: | :---: |
+| **Gzip-9 Bundle Size** (parser + extractor + Markdown) | **12.65 KB** | 96.22 KB | **7.6× smaller** |
+| **Node/V8 Median Latency** (AEB / Andy / WCXB / ClipBench) | **3.8–14.8 ms** | 12.5–42.6 ms | **2.9×–3.4× faster** |
+| **4.53 MB WeChat Long-Form Live Test** (20k chars) | **17.99 ms** | 70.83 ms | **3.94× faster** |
+| **WCXB Held-Out Test (511p)** — Body F1 / `isArticle` Acc | **0.8488 / 66.5%** | 0.8188 / 61.4% | **+0.030 / +5.1%** |
+| **ClipBench-20 (Blogs, Docs & Social)** — Body F1 | **0.9723** | 0.9209 | **+0.051** |
+| **AndyTheFactory (424p)** — Title Acc / Body F1 | **96.2% / 0.9048** | 97.2% / 0.9058 | **-1.0% / -0.001** |
 
-This project builds on and benchmarks against the following open-source projects and public datasets:
+<p align="center">
+  <img src="assets/speed_dumbbell_v8.png" width="100%" alt="Node/V8 Latency Dumbbell and Gzip-9 Bundle Size" />
+</p>
 
-- **[taehnkim/webxtract](https://github.com/taehnkim/webxtract)** (MIT) — Tae Kim's tiny 6-head quantized GBDT HTML extractor that inspired this Heuristic Learning experiment.
-- **[Murrough-Foley/web-content-extraction-benchmark (WCXB)](https://github.com/Murrough-Foley/web-content-extraction-benchmark)** (CC-BY-4.0) — 2,008-page, 7-page-type multi-domain web extraction benchmark.
-- **[AndyTheFactory/article-extraction-dataset](https://github.com/AndyTheFactory/article-extraction-dataset)** (Apache-2.0) — 424-article multi-site news/blog extraction and metadata benchmark.
-- **[scrapinghub/article-extraction-benchmark](https://github.com/scrapinghub/article-extraction-benchmark)** (MIT) — Classic 181-page article extraction benchmark.
+<p align="center">
+  <img src="assets/radar_f1_18_axes.png" width="100%" alt="18-Axis Unified F1 Radar" />
+</p>
 
-## License
+<details>
+<summary><strong>View full 18-Axis Recall Radar &amp; 6-Axis Metadata Radar</strong></summary>
+<br />
+<p align="center">
+  <img src="assets/radar_recall_18_axes.png" width="100%" alt="18-Axis Unified Recall Radar" />
+</p>
+<p align="center">
+  <img src="assets/radar_metadata_6_axes.png" width="100%" alt="6-Axis Metadata and Article-Classification Radar" />
+</p>
+</details>
 
-MIT
+---
+
+## Acknowledgments & License
+
+Built on and benchmarked against:
+- [taehnkim/webxtract](https://github.com/taehnkim/webxtract) (MIT) — quantized GBDT HTML extractor that inspired this Heuristic Learning study
+- [Murrough-Foley/web-content-extraction-benchmark (WCXB)](https://github.com/Murrough-Foley/web-content-extraction-benchmark) (CC-BY-4.0)
+- [AndyTheFactory/article-extraction-dataset](https://github.com/AndyTheFactory/article-extraction-dataset) (Apache-2.0)
+- [scrapinghub/article-extraction-benchmark](https://github.com/scrapinghub/article-extraction-benchmark) (MIT)
+
+Released under the [MIT License](LICENSE).
