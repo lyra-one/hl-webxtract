@@ -30,7 +30,7 @@ const CONTAINER_TAGS = new Set(['article', 'main', 'div', 'section', 'td']);
 
 const COMMENT_RE = /(?:^|[\s_\-])(?:comments?(?:list|box|body|area|section|container|wrap|thread|form)?|disqus|respond|discussion|replies|reply[\-_](?:tweet|box|form|area|input)|forum[\-_]?posts?)(?:$|[\s_\-])/i;
 const MODAL_RE = /(?:^|[\s_\-])(cookie|cookies|consent|gdpr|cli[\-_]?modal|cookie[\-_]?(?:bar|banner|notice|popup|modal))(?:$|[\s_\-])/i;
-const STRICT_NEG_RE = /related[\-_]?(?:post|article|story|stories|content|news|link|item|box|wrap|title)|recommend(?:ed|ation)|most[\-_]?(?:read|popular|viewed)|trending|outbrain|taboola|newsletter|subscribe|sign[\-_]?up|breadcrumb|pagination|pager|navbar|share[\-_]?(?:bar|box|btn|button|link|tool|icon)|social[\-_]?(?:share|link|icon|btn|button|bar|follow|menu|widget)|promo[\-_]?(?:box|card|banner|block)|ad[\-_]?slot|sponsor(?:ed)?|advert|photo[\-_]?credit|image[\-_]?caption|caption|author[\-_]?(?:bio|box|card|info)|tag[\-_]?list|copyright|disclaimer|read[\-_]?more|more[\-_]?stories/i;
+const STRICT_NEG_RE = /related[\-_]?(?:post|article|story|stories|content|news|link|item|box|wrap|title)|recommend(?:ed|ation)|most[\-_]?(?:read|popular|viewed)|trending|outbrain|taboola|newsletter|subscribe|sign[\-_]?up|breadcrumb|pagination|pager|navbar|share[\-_]?(?:bar|box|btn|button|link|tool|icon)|social[\-_]?(?:share|link|icon|btn|button|bar|follow|menu|widget)|promo[\-_]?(?:box|card|banner|block)|ad[\-_]?slot|sponsor(?:ed)?|advert|photo[\-_]?credit|image[\-_]?caption|(?<!wx-img-)caption|author[\-_]?(?:bio|box|card|info)|tag[\-_]?list|copyright|disclaimer|read[\-_]?more|more[\-_]?stories/i;
 const SOFT_NEG_RE = /(?:^|[\s_\-])(sidebar|footer|banner|widget|byline|dateline|menu)(?:$|[\s_\-])/i;
 const SAFE_MOD_RE = /(?:has|no|with|without|hide|show)[\-_]?(?:sidebar|comment|comments|footer|header|nav|caption|cookie|modal)|elementor[\-_]widget(?:[\-_](?:wrap|container))?/gi;
 const POS_RE = /(?:^|[\s_\-])(article|story|entry|post|content|body|main|text|prose|markdown|rich[\-_]text)(?:$|[\s_\-])/i;
@@ -234,6 +234,10 @@ function extractHeadMeta(rawHtml, url = '') {
     const dm = rawHtml.match(/"(?:datePublished|publishedAt|publishDate|pubDate|article_date)"\s*:\s*"([^"]{8,40})"/i);
     if (dm) ldDate = normalizeDate(dm[1]);
   }
+  if (!ldDate) {
+    const dm2 = rawHtml.match(/['"]?(?:create_time|publish_time|published_at)['"]?\s*[:=]\s*['"](\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?)['"]/i);
+    if (dm2) ldDate = normalizeDate(dm2[1]);
+  }
   let urlDate = null;
   if (url) urlDate = normalizeDate(url);
 
@@ -252,6 +256,8 @@ class Node {
     this.itemprop = '';
     this.rel = '';
     this.datetime = '';
+    this.src = '';
+    this.alt = '';
     this.text = '';
     this.tail = '';
     this.children = [];
@@ -309,6 +315,9 @@ function parseAttrs(raw, node) {
     else if (name === 'itemprop') node.itemprop = val;
     else if (name === 'rel') node.rel = val;
     else if (name === 'datetime') node.datetime = val;
+    else if (name === 'src' && !node.src) node.src = val;
+    else if ((name === 'data-src' || name === 'data-original' || name === 'data-lazy-src' || name === 'data-actualsrc') && val) node.src = val;
+    else if (name === 'alt') node.alt = val;
   }
 }
 
@@ -453,7 +462,11 @@ function parseHTML(html) {
       continue;
     }
     if (VOID_TAGS.has(tag)) {
-      if (tag === 'img') parent.children.push(new Node('img', parent, nextId++));
+      if (tag === 'img') {
+        const imgNode = new Node('img', parent, nextId++);
+        if (attrEnd > te) parseAttrs(html.slice(te, attrEnd), imgNode);
+        parent.children.push(imgNode);
+      }
       continue;
     }
 
@@ -520,9 +533,10 @@ function extractWindowedBlocks(root) {
   const blocks = [];
   const seen = new Set();
 
+  const seenImgs = new Set();
   function emit(kind, txt, llen, pid, mdPrefix = '') {
     const tlen = txt.length;
-    if (tlen < 6) return;
+    if (tlen < (CJK_RE.test(txt) && llen === 0 ? 2 : 6)) return;
     if (kind !== 'pre' && txt.charCodeAt(0) === 60 && txt.slice(0, 60).indexOf('>') !== -1) return;
     if ((txt.startsWith('http://') || txt.startsWith('https://')) && txt.indexOf(' ') === -1) return;
     if (tlen < 55) {
@@ -554,10 +568,34 @@ function extractWindowedBlocks(root) {
       if (txt.length >= 8) emit('pre', txt, 0, pid, '```');
       return;
     }
+    const emitImgs = (node, pId) => {
+      const st = [node];
+      while (st.length) {
+        const cur = st.pop();
+        if (cur.skip) continue;
+        if (cur.tag === 'img' && cur.src) {
+          const s = cur.src.trim();
+          if (/^https?:\/\//i.test(s) && !seenImgs.has(s) && !/(?:emoji|avatar|icon|logo|badge|spacer|pixel|1x1|qrcode)/i.test(s + ' ' + cur.cls)) {
+            seenImgs.add(s);
+            const alt = norm(cur.alt || '').replace(/[\[\]]/g, '');
+            blocks.push(['img', '', 0, 0, 0, pId, '![' + alt + '](' + s + ')']);
+          }
+        } else if (cur.children.length) {
+          for (let k = cur.children.length - 1; k >= 0; k--) st.push(cur.children[k]);
+        }
+      }
+    };
+    if (tag === 'img') {
+      emitImgs(el, pid);
+      return;
+    }
     if (tag === 'p' || tag === 'blockquote') {
+      emitImgs(el, pid);
       const txt = norm(textContent(el));
       const tlen = txt.length;
-      if (tlen >= 8) {
+      const isCjk = CJK_RE.test(txt);
+      const minP = (isCjk && linkLen(el) === 0) ? 2 : 8;
+      if (tlen >= minP) {
         const ll = linkLen(el);
         const ld = ll / tlen;
         if (ld < 0.45 || (ld < 0.72 && (tlen - ll) >= 18)) emit('p', txt, ll, pid, tag === 'blockquote' ? '> ' : '');
@@ -581,12 +619,16 @@ function extractWindowedBlocks(root) {
       return;
     }
     if ((tag === 'div' || tag === 'section' || tag === 'li' || tag === 'td') && !hasBlockChildren(el)) {
+      emitImgs(el, pid);
       const txt = norm(textContent(el));
       if (!txt) return;
       const isCjk = CJK_RE.test(txt);
+      const ll = linkLen(el);
+      const isCjkSecHead = isCjk && tag === 'section' && ll === 0 && txt.length >= 2 && txt.length <= 24 && !/[。；;]/.test(txt);
       const minLen = (pDominant && (tag === 'div' || tag === 'section')) ? (isCjk ? 12 : 38) : (isCjk ? 8 : 14);
-      if (txt.length >= minLen) {
-        const ll = linkLen(el);
+      if (isCjkSecHead) {
+        emit('h', txt, 0, pid, '## ');
+      } else if (txt.length >= minLen) {
         const ld = ll / txt.length;
         if ((ld < 0.45 || (tag === 'li' && ld < 0.72 && (txt.length - ll) >= 18)) &&
             (txt.length >= 25 || isCjk || PUNCT_TEST_RE.test(txt) || tag === 'li' || tag === 'td')) {
@@ -611,7 +653,8 @@ function extractWindowedBlocks(root) {
         if (c.skip) { if (c.tail) buf += c.tail; continue; }
         if (INLINE_TAGS.has(c.tag)) {
           if (c.tag === 'br') flush();
-          else if (c.tag !== 'img') buf += textContent(c);
+          else if (c.tag === 'img') { flush(); emitImgs(c, curPid); }
+          else { if (c.children.length) emitImgs(c, curPid); buf += textContent(c); }
           if (c.tail) buf += c.tail;
         } else {
           flush();
@@ -698,7 +741,7 @@ function extractCore(rawHtml, allowComments = false) {
           if (t.length >= 15 && t.length <= 160) sc += 10;
           h1Cands.push([sc, t]);
         }
-      } else if (tag === 'time' && !domDate) {
+      } else if ((tag === 'time' || cur.eid === 'publish_time') && !domDate) {
         domDate = normalizeDate(cur.datetime) || normalizeDate(norm(textContent(cur)));
       }
       if (cur.rel.toLowerCase() === 'author' || cur.itemprop.toLowerCase() === 'author' ||
@@ -906,7 +949,7 @@ function extractCore(rawHtml, allowComments = false) {
   if (blocks.length === 0) blocks = extractWindowedBlocks(body);
   return {
     blocks,
-    text: blocks.map(b => b[1]).join('\n\n'),
+    text: blocks.filter(b => b[0] !== 'img').map(b => b[1]).join('\n\n'),
     hasHardSkip,
     bestLongP: bestEl.longP,
     bestProse: bestEl.prose,
@@ -956,7 +999,8 @@ function buildMarkdown(title, blocks) {
   const out = [];
   if (title) out.push('# ' + title);
   for (const [kind, txt, , , , , mdPrefix] of blocks) {
-    if (kind === 'pre') out.push('```\n' + txt + '\n```');
+    if (kind === 'img') out.push(mdPrefix);
+    else if (kind === 'pre') out.push('```\n' + txt + '\n```');
     else if (mdPrefix && mdPrefix.startsWith('| ')) out.push(mdPrefix);
     else if (mdPrefix) out.push(mdPrefix + txt);
     else out.push(txt);
