@@ -1,6 +1,7 @@
 import { extract } from './hl_extract.mjs';
 
 const UI_NOISE_LINE_RE = /^(?:copy code|copied!?|复制代码|已复制|regenerate|重新生成|edit|share|good response|bad response|read aloud|thought for \d+.*|已深度思考.*)$/i;
+const ICON_URL_RE = /(?:emoji|avatar|icon|logo|badge|spacer|pixel|1x1)/i;
 
 function cleanMarkdownBody(md) {
   if (!md) return '';
@@ -20,11 +21,18 @@ function cleanMarkdownBody(md) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+function getAttr(tagAttrs, name) {
+  const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i');
+  const m = (tagAttrs || '').match(re);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
+}
+
 function htmlFragmentToMarkdown(html, fallbackText = '') {
   if (!html) return cleanMarkdownBody(fallbackText);
-  // Preserve fenced code blocks with language hints before passing to hl_extract
+
+  // 1. Preserve fenced code blocks with language hints before passing to hl_extract
   const codeBlocks = [];
-  const withPlaceholders = html.replace(
+  let withPlaceholders = html.replace(
     /<pre\b[^>]*>\s*(?:<div[^>]*>[\s\S]*?<\/div>\s*)?<code\b([^>]*)>([\s\S]*?)<\/code>\s*<\/pre>/gi,
     (_m, attrs, codeInner) => {
       const langMatch = (attrs || '').match(/language-([a-z0-9_+#.-]+)/i);
@@ -43,11 +51,32 @@ function htmlFragmentToMarkdown(html, fallbackText = '') {
     }
   );
 
+  // 2. Preserve content images (including inline SVG/Canvas data:image/ URLs and remote https:// images)
+  const mediaBlocks = [];
+  withPlaceholders = withPlaceholders.replace(/<img\b([^>]*)>/gi, (full, attrs) => {
+    const src = (
+      getAttr(attrs, 'src') ||
+      getAttr(attrs, 'data-src') ||
+      getAttr(attrs, 'data-original') ||
+      ''
+    ).trim();
+    if (!src) return full;
+    const isDataImg = /^data:image\/(?:svg\+xml|png|jpeg|jpg|webp|gif);base64,/i.test(src);
+    const isHttpImg = /^https?:\/\//i.test(src);
+    if (!isDataImg && !isHttpImg) return full;
+    if (isHttpImg && ICON_URL_RE.test(src + ' ' + getAttr(attrs, 'class'))) return '';
+    const alt = getAttr(attrs, 'alt').replace(/[\[\]\r\n]+/g, ' ').trim();
+    const idx = mediaBlocks.length;
+    mediaBlocks.push(`![${alt}](${src})`);
+    return `<p>HLMEDIATOKEN${idx}END</p>`;
+  });
+
   const wrapped = `<!doctype html><html><body><article>${withPlaceholders}</article></body></html>`;
   const res = extract(wrapped, {});
   let md = (res.markdown || res.bodyText || '').trim();
   if (!md && fallbackText) md = fallbackText.trim();
   md = md.replace(/HLCODEBLOCKTOKEN(\d+)END/g, (_m, i) => codeBlocks[Number(i)] || '');
+  md = md.replace(/HLMEDIATOKEN(\d+)END/g, (_m, i) => mediaBlocks[Number(i)] || '');
   return cleanMarkdownBody(md);
 }
 

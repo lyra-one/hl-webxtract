@@ -33,12 +33,27 @@ export function extractImageUrls(markdown) {
   return urls;
 }
 
+export function extractInlineDataImages(markdown) {
+  const items = [];
+  const seen = new Set();
+  const re = /!\[[^\]]*\]\((data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+))\)/gi;
+  let m;
+  while ((m = re.exec(markdown || '')) !== null) {
+    const dataUrl = m[1];
+    if (!seen.has(dataUrl)) {
+      seen.add(dataUrl);
+      items.push({ url: dataUrl, mimeType: m[2], base64: m[3] });
+    }
+  }
+  return items;
+}
+
 export function guessImageExt(url, mimeType = '') {
   const mt = (mimeType || '').toLowerCase();
+  if (mt.includes('svg')) return 'svg';
   if (mt.includes('png')) return 'png';
   if (mt.includes('webp')) return 'webp';
   if (mt.includes('gif')) return 'gif';
-  if (mt.includes('svg')) return 'svg';
   if (mt.includes('jpeg') || mt.includes('jpg')) return 'jpg';
   const wx = (url || '').match(/[?&]wx_fmt=([a-z0-9]+)/i);
   if (wx) {
@@ -143,7 +158,8 @@ export function createZip(entries) {
 }
 
 /**
- * Rewrite Markdown image URLs to local assets/ paths and assemble a self-contained ZIP bundle.
+ * Rewrite Markdown image URLs (remote https:// and inline data:image/) to local assets/ paths
+ * and assemble a self-contained ZIP bundle.
  * @param {string} slug
  * @param {string} markdown
  * @param {Array<{url: string, bytes?: Uint8Array, base64?: string, mimeType?: string}>} fetchedImages
@@ -154,8 +170,13 @@ export function buildOfflineBundleZip(slug, markdown, fetchedImages = []) {
   const entries = [];
   let imgIdx = 0;
 
-  for (const img of fetchedImages) {
-    if (!img?.url) continue;
+  const allImages = [
+    ...(Array.isArray(fetchedImages) ? fetchedImages : []),
+    ...extractInlineDataImages(markdown)
+  ];
+
+  for (const img of allImages) {
+    if (!img?.url || urlToRel.has(img.url)) continue;
     const data = img.bytes instanceof Uint8Array
       ? img.bytes
       : (img.base64 ? base64ToBytes(img.base64) : null);

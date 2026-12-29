@@ -1,6 +1,6 @@
 import { extract } from './hl_extract.mjs';
 import { formatAiChatMarkdown } from './ai_chat.mjs';
-import { extractImageUrls, buildOfflineBundleZip } from './offline_bundle.mjs';
+import { extractImageUrls, extractInlineDataImages, buildOfflineBundleZip } from './offline_bundle.mjs';
 
 const titleEl = document.getElementById('title');
 const metaRowEl = document.getElementById('metaRow');
@@ -181,6 +181,36 @@ document.getElementById('copyMd').addEventListener('click', async (e) => {
   flash(e.target, '已复制!');
 });
 
+async function fetchRemoteImagesInExtension(urls, onProgress) {
+  const fetched = [];
+  const failed = [];
+  const list = urls.slice(0, 40);
+  let done = 0;
+  for (const url of list) {
+    let ok = false;
+    for (const opts of [
+      { referrerPolicy: 'no-referrer', credentials: 'omit' },
+      { referrerPolicy: 'no-referrer', credentials: 'include' }
+    ]) {
+      try {
+        const resp = await fetch(url, opts);
+        if (!resp.ok) continue;
+        const mimeType = resp.headers.get('content-type') || '';
+        const buf = await resp.arrayBuffer();
+        if (buf.byteLength > 0 && buf.byteLength <= 15 * 1024 * 1024) {
+          fetched.push({ url, bytes: new Uint8Array(buf), mimeType });
+          ok = true;
+          break;
+        }
+      } catch { /* try next */ }
+    }
+    if (!ok) failed.push(url);
+    done++;
+    if (onProgress) onProgress(done, list.length);
+  }
+  return { fetched, failed };
+}
+
 document.getElementById('downloadBundle').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const md = previewEl.value;
@@ -189,14 +219,26 @@ document.getElementById('downloadBundle').addEventListener('click', async (e) =>
   const rawTitle = titleEl.textContent || 'clip';
   const slug = rawTitle.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').slice(0, 60) || 'clip';
   const urls = extractImageUrls(md);
+  const inlineImgs = extractInlineDataImages(md);
+  const totalImgs = urls.length + inlineImgs.length;
   try {
     btn.disabled = true;
-    btn.textContent = urls.length ? `抓图 0/${urls.length}…` : '打包中…';
+    btn.textContent = totalImgs ? `抓图 0/${totalImgs}…` : '打包中…';
     let fetched = [];
     if (urls.length) {
-      await ensureContentScript(activeTab.id);
-      const resp = await chrome.tabs.sendMessage(activeTab.id, { type: 'hl_fetch_images', urls });
-      fetched = resp?.images || [];
+      // 1. Primary: CORS-free extension-context fetch with no-referrer (bypasses WeChat mmbiz.qpic.cn & Zhihu anti-hotlink)
+      const extRes = await fetchRemoteImagesInExtension(urls, (d, t) => {
+        btn.textContent = `抓图 ${d + inlineImgs.length}/${totalImgs}…`;
+      });
+      fetched = extRes.fetched;
+      // 2. Fallback: page-context fetch for any cookies/same-origin-protected images that failed above
+      if (extRes.failed.length) {
+        try {
+          await ensureContentScript(activeTab.id);
+          const resp = await chrome.tabs.sendMessage(activeTab.id, { type: 'hl_fetch_images', urls: extRes.failed });
+          if (resp?.images?.length) fetched.push(...resp.images);
+        } catch { /* ignore fallback errors */ }
+      }
     }
     const bundle = buildOfflineBundleZip(slug, md, fetched);
     const blob = new Blob([bundle.zipBytes], { type: 'application/zip' });

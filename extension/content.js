@@ -74,28 +74,194 @@
     return null;
   }
 
-  function cloneCleanMessage(el, thinkSel) {
-    const clone = el.cloneNode(true);
-    let thinking = '';
-    if (thinkSel) {
-      const thinkNodes = clone.querySelectorAll(thinkSel);
-      const tParts = [];
-      thinkNodes.forEach((n) => {
-        const t = (n.innerText || n.textContent || '').trim();
-        if (t) tParts.push(t);
-        n.remove();
-      });
-      thinking = tParts.join('\n\n');
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
     }
-    // Strip action toolbars / buttons / sr-only chrome inside the message
-    clone.querySelectorAll('button, [role="toolbar"], .sr-only, svg').forEach((n) => {
-      if (!n.closest('pre')) n.remove();
+    return btoa(bin);
+  }
+
+  function isContentSvg(svg) {
+    if (!svg || svg.closest('button, [role="toolbar"], nav, header, footer')) return false;
+    const r = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 0, height: 0 };
+    if (Math.max(r.width, r.height) >= 120 && Math.min(r.width, r.height) >= 60) return true;
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length === 4 && Math.max(vb[2], vb[3]) >= 120 && Math.min(vb[2], vb[3]) >= 60) return true;
+    return svg.querySelectorAll('text, path, rect, circle, polygon, line').length >= 8;
+  }
+
+  function serializeSvgToMedia(svg) {
+    try {
+      const r = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 0, height: 0 };
+      const copy = svg.cloneNode(true);
+      if (!copy.getAttribute('xmlns')) copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const vb = (copy.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (!copy.getAttribute('width')) {
+        const w = Math.round(r.width) || (vb.length === 4 && vb[2] > 0 ? Math.round(vb[2]) : 800);
+        copy.setAttribute('width', String(w));
+      }
+      if (!copy.getAttribute('height')) {
+        const h = Math.round(r.height) || (vb.length === 4 && vb[3] > 0 ? Math.round(vb[3]) : 450);
+        copy.setAttribute('height', String(h));
+      }
+      const xml = new XMLSerializer().serializeToString(copy);
+      const label = (
+        svg.querySelector('title')?.textContent ||
+        svg.getAttribute('aria-label') ||
+        svg.querySelector('text')?.textContent ||
+        'diagram'
+      ).replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'diagram';
+      return { alt: label, src: `data:image/svg+xml;base64,${utf8ToBase64(xml)}` };
+    } catch {
+      return null;
+    }
+  }
+
+  function serializeCanvasToMedia(canvas) {
+    try {
+      const r = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: canvas.width, height: canvas.height };
+      if (Math.max(r.width, canvas.width) < 120 || Math.min(r.height, canvas.height) < 60) return null;
+      const src = canvas.toDataURL('image/png');
+      if (!src || !src.startsWith('data:image/')) return null;
+      const alt = (canvas.getAttribute('aria-label') || 'chart').replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'chart';
+      return { alt, src };
+    } catch {
+      return null;
+    }
+  }
+
+  function serializeBlobImgToMedia(img) {
+    try {
+      if (!img.complete || img.naturalWidth < 40 || img.naturalHeight < 40) return null;
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const src = c.toDataURL('image/png');
+      if (!src || !src.startsWith('data:image/')) return null;
+      const alt = (img.alt || 'image').replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'image';
+      return { alt, src };
+    } catch {
+      return null;
+    }
+  }
+
+  function collectDeepMedia(node, out) {
+    if (!node || !node.querySelectorAll) return;
+    node.querySelectorAll('svg').forEach((svg) => {
+      if (isContentSvg(svg)) {
+        const m = serializeSvgToMedia(svg);
+        if (m) out.push(m);
+      }
     });
-    return {
-      html: clone.innerHTML,
-      text: (clone.innerText || clone.textContent || '').trim(),
-      thinking
+    node.querySelectorAll('canvas').forEach((cv) => {
+      const m = serializeCanvasToMedia(cv);
+      if (m) out.push(m);
+    });
+    node.querySelectorAll('img').forEach((img) => {
+      const s = (img.src || img.getAttribute('data-src') || '').trim();
+      if (s.startsWith('blob:')) {
+        const m = serializeBlobImgToMedia(img);
+        if (m) out.push(m);
+      } else if (/^(?:https?:\/\/|data:image\/)/i.test(s) && (img.naturalWidth === 0 || img.naturalWidth >= 48)) {
+        out.push({ alt: (img.alt || '').replace(/[\[\]\r\n\s]+/g, ' ').trim(), src: s });
+      }
+    });
+  }
+
+  function cloneCleanMessage(el, thinkSel) {
+    // Capture live inline SVG diagrams, Canvas charts, same-origin iframe/Shadow DOM visuals, and blob: images BEFORE cloning
+    const tagged = [];
+    const replacements = new Map();
+    const tagNode = (node, mediaList) => {
+      if (!mediaList || !mediaList.length) return;
+      const id = String(tagged.length);
+      node.setAttribute('data-hl-media-id', id);
+      tagged.push(node);
+      replacements.set(id, mediaList);
     };
+
+    try {
+      el.querySelectorAll('svg').forEach((svg) => {
+        if (svg.parentElement?.closest('svg')) return;
+        if (isContentSvg(svg)) {
+          const m = serializeSvgToMedia(svg);
+          if (m) tagNode(svg, [m]);
+        }
+      });
+      el.querySelectorAll('canvas').forEach((cv) => {
+        const m = serializeCanvasToMedia(cv);
+        if (m) tagNode(cv, [m]);
+      });
+      el.querySelectorAll('img').forEach((img) => {
+        const s = (img.src || '').trim();
+        if (s.startsWith('blob:')) {
+          const m = serializeBlobImgToMedia(img);
+          if (m) tagNode(img, [m]);
+        }
+      });
+      el.querySelectorAll('iframe').forEach((frame) => {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc) return;
+          const items = [];
+          collectDeepMedia(doc, items);
+          if (items.length) tagNode(frame, items);
+        } catch { /* cross-origin iframe */ }
+      });
+      // Traverse open Shadow DOM hosts (e.g., Gemini custom visualization components)
+      el.querySelectorAll('*').forEach((host) => {
+        if (!host.shadowRoot || host.hasAttribute('data-hl-media-id')) return;
+        const items = [];
+        collectDeepMedia(host.shadowRoot, items);
+        if (items.length) tagNode(host, items);
+      });
+
+      const clone = el.cloneNode(true);
+      let thinking = '';
+      if (thinkSel) {
+        const thinkNodes = clone.querySelectorAll(thinkSel);
+        const tParts = [];
+        thinkNodes.forEach((n) => {
+          const t = (n.innerText || n.textContent || '').trim();
+          if (t) tParts.push(t);
+          n.remove();
+        });
+        thinking = tParts.join('\n\n');
+      }
+
+      // Replace tagged live visuals in the clone with standard <img> placeholders BEFORE stripping UI icons
+      clone.querySelectorAll('[data-hl-media-id]').forEach((node) => {
+        const id = node.getAttribute('data-hl-media-id');
+        const list = replacements.get(id);
+        if (!list || !list.length) return;
+        const wrap = document.createElement('div');
+        for (const item of list) {
+          const p = document.createElement('p');
+          const img = document.createElement('img');
+          img.alt = item.alt || 'diagram';
+          img.src = item.src;
+          p.appendChild(img);
+          wrap.appendChild(p);
+        }
+        node.replaceWith(wrap);
+      });
+
+      // Strip remaining UI action toolbars / buttons / sr-only chrome / tiny icon SVGs
+      clone.querySelectorAll('button, [role="toolbar"], .sr-only, svg').forEach((n) => {
+        if (!n.closest('pre')) n.remove();
+      });
+      return {
+        html: clone.innerHTML,
+        text: (clone.innerText || clone.textContent || '').trim(),
+        thinking
+      };
+    } finally {
+      tagged.forEach((n) => n.removeAttribute('data-hl-media-id'));
+    }
   }
 
   function collectAiMessages(platform) {
@@ -162,7 +328,7 @@
     }
 
     const cleanTitle = (document.title || `${platform.name} Conversation`)
-      .replace(/\s*[-|·]\s*(?:ChatGPT|Claude|Gemini|DeepSeek|Perplexity|Grok).*$/i, '')
+      .replace(/\s*[-|·]\s*(?:Google\s+)?(?:ChatGPT|Claude|Gemini|DeepSeek|Perplexity|Grok).*$/i, '')
       .trim() || `${platform.name} Conversation`;
 
     return {
@@ -478,7 +644,8 @@
     };
     for (const url of list) {
       try {
-        const resp = await fetch(url, { credentials: 'include', referrer: location.href });
+        let resp = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null);
+        if (!resp || !resp.ok) resp = await fetch(url, { credentials: 'include', referrer: location.href });
         if (!resp.ok) continue;
         const mimeType = resp.headers.get('content-type') || '';
         const buf = await resp.arrayBuffer();
