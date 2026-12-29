@@ -1,12 +1,39 @@
 {
   "manifest_version": 3,
   "name": "HL Clipper \u2014 Zero-Weight Article & Markdown Extractor",
-  "version": "0.1.0",
-  "description": "Instantly extract clean Markdown, body text, and metadata (title, author, date) from any webpage \u2014 100% local, zero dependencies, ~10 KB.",
+  "version": "0.2.0",
+  "description": "Clip full articles, selected text, or single Zhihu/X/forum answers as clean Markdown with YAML frontmatter \u2014 100% local, zero dependencies.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "contextMenus",
+    "clipboardWrite"
   ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "clip-smart": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "Smart clip selection or full article as Markdown"
+    }
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "HL Clipper",

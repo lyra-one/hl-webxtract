@@ -4,74 +4,135 @@ const titleEl = document.getElementById('title');
 const metaRowEl = document.getElementById('metaRow');
 const previewEl = document.getElementById('preview');
 const badgeEl = document.getElementById('statusBadge');
+const modeTabsEl = document.getElementById('modeTabs');
+const tabSelBtn = document.getElementById('tabSel');
+const tabPageBtn = document.getElementById('tabPage');
 
-let currentResult = null;
+let activeTab = null;
 let currentUrl = '';
+let pageResult = null;
+let selResult = null;
+let currentMode = 'page';
 
 function buildFrontmatterMarkdown(res, url) {
   const fm = ['---'];
-  if (res.title) fm.push(`title: "${res.title.replace(/"/g, '\"')}"`);
-  if (res.authors?.length) fm.push(`authors: [${res.authors.map(a => `"${a.replace(/"/g, '\"')}"`).join(', ')}]`);
+  if (res.title) fm.push(`title: "${res.title.replace(/"/g, '\\"')}"`);
+  if (res.authors?.length) fm.push(`authors: [${res.authors.map(a => `"${a.replace(/"/g, '\\"')}"`).join(', ')}]`);
   if (res.publishedAt) fm.push(`published: ${res.publishedAt}`);
   if (url) fm.push(`source: ${url}`);
   fm.push('---\n');
   return fm.join('\n') + '\n' + (res.markdown || res.bodyText || '');
 }
 
+function render() {
+  const res = currentMode === 'selection' && selResult ? selResult : pageResult;
+  if (!res) return;
+  titleEl.textContent = res.title || activeTab?.title || 'Untitled Page';
+  const metaBits = [];
+  if (res.authors?.length) metaBits.push(`作者 ${res.authors.join(', ')}`);
+  if (res.publishedAt) metaBits.push(res.publishedAt);
+  metaBits.push(`${(res.bodyText || '').length.toLocaleString()} 字`);
+  metaBits.push(`${res._ms} ms`);
+  metaRowEl.textContent = metaBits.join(' · ');
+
+  if (currentMode === 'selection') {
+    badgeEl.textContent = '选中片段';
+    badgeEl.className = 'badge ok';
+    previewEl.value = res.markdown || res.bodyText || '';
+  } else {
+    badgeEl.textContent = res.isArticle ? '文章' : '非文章';
+    badgeEl.className = 'badge ' + (res.isArticle ? 'ok' : 'non');
+    previewEl.value = buildFrontmatterMarkdown(res, currentUrl);
+  }
+  tabSelBtn.classList.toggle('active', currentMode === 'selection');
+  tabPageBtn.classList.toggle('active', currentMode === 'page');
+}
+
 async function run() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error('No active tab');
+    activeTab = tab;
     currentUrl = tab.url || '';
-    const [{ result: html }] = await chrome.scripting.executeScript({
+
+    const [{ result: payload }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: () => document.documentElement.outerHTML
+      func: () => {
+        const sel = window.getSelection();
+        let selHtml = '';
+        if (sel && !sel.isCollapsed && sel.rangeCount > 0 && sel.toString().trim()) {
+          const div = document.createElement('div');
+          div.appendChild(sel.getRangeAt(0).cloneContents());
+          selHtml = div.innerHTML;
+        }
+        return {
+          pageHtml: document.documentElement.outerHTML,
+          selHtml
+        };
+      }
     });
+
     const t0 = performance.now();
-    const res = extract(html, { url: currentUrl });
-    const ms = (performance.now() - t0).toFixed(1);
-    currentResult = res;
+    pageResult = extract(payload.pageHtml, { url: currentUrl });
+    pageResult._ms = (performance.now() - t0).toFixed(1);
 
-    titleEl.textContent = res.title || tab.title || 'Untitled Page';
-    const metaBits = [];
-    if (res.authors?.length) metaBits.push(`By ${res.authors.join(', ')}`);
-    if (res.publishedAt) metaBits.push(res.publishedAt);
-    metaBits.push(`${res.bodyText.length.toLocaleString()} chars`);
-    metaBits.push(`${ms} ms`);
-    metaRowEl.textContent = metaBits.join(' · ');
-
-    badgeEl.textContent = res.isArticle ? 'Article' : 'Non-Article';
-    badgeEl.className = 'badge ' + (res.isArticle ? 'ok' : 'non');
-    previewEl.value = buildFrontmatterMarkdown(res, currentUrl);
+    if (payload.selHtml) {
+      const t1 = performance.now();
+      selResult = extract(`<!doctype html><html><body><article>${payload.selHtml}</article></body></html>`, { url: currentUrl });
+      selResult.title = pageResult.title || tab.title;
+      selResult._ms = (performance.now() - t1).toFixed(1);
+      modeTabsEl.hidden = false;
+      currentMode = 'selection';
+    } else {
+      modeTabsEl.hidden = true;
+      currentMode = 'page';
+    }
+    render();
   } catch (err) {
-    titleEl.textContent = 'Cannot extract on this page';
-    badgeEl.textContent = 'Restricted';
+    titleEl.textContent = '当前页面无法提取';
+    badgeEl.textContent = '受限页面';
     previewEl.value = String(err?.message || err);
   }
 }
 
-async function flash(btn, text) {
+tabSelBtn.addEventListener('click', () => { currentMode = 'selection'; render(); });
+tabPageBtn.addEventListener('click', () => { currentMode = 'page'; render(); });
+
+document.getElementById('pickBtn').addEventListener('click', async () => {
+  if (!activeTab?.id) return;
+  try {
+    await chrome.tabs.sendMessage(activeTab.id, { type: 'hl_start_picker' });
+  } catch {
+    await chrome.scripting.executeScript({ target: { tabId: activeTab.id }, files: ['content.js'] });
+    await chrome.tabs.sendMessage(activeTab.id, { type: 'hl_start_picker' });
+  }
+  window.close();
+});
+
+function flash(btn, text) {
   const orig = btn.textContent;
   btn.textContent = text;
   setTimeout(() => { btn.textContent = orig; }, 1200);
 }
 
 document.getElementById('copyMd').addEventListener('click', async (e) => {
-  if (!currentResult) return;
-  await navigator.clipboard.writeText(buildFrontmatterMarkdown(currentResult, currentUrl));
-  flash(e.target, 'Copied!');
+  if (!previewEl.value) return;
+  await navigator.clipboard.writeText(previewEl.value);
+  flash(e.target, '已复制!');
 });
 
 document.getElementById('copyTxt').addEventListener('click', async (e) => {
-  if (!currentResult) return;
-  await navigator.clipboard.writeText(currentResult.bodyText || '');
-  flash(e.target, 'Copied!');
+  const res = currentMode === 'selection' && selResult ? selResult : pageResult;
+  if (!res) return;
+  await navigator.clipboard.writeText(res.bodyText || '');
+  flash(e.target, '已复制!');
 });
 
 document.getElementById('downloadMd').addEventListener('click', () => {
-  if (!currentResult) return;
-  const md = buildFrontmatterMarkdown(currentResult, currentUrl);
-  const slug = (currentResult.title || 'article').toLowerCase().replace(/[^a-z0-9一-鿿]+/g, '-').slice(0, 60) || 'article';
+  const res = currentMode === 'selection' && selResult ? selResult : pageResult;
+  if (!res) return;
+  const md = previewEl.value;
+  const slug = (res.title || 'article').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-').slice(0, 60) || 'article';
   const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
