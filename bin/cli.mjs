@@ -30,7 +30,7 @@ const res = extract(html, { url });
 if (format === 'json') {
   console.log(JSON.stringify(res, null, 2));
 } else if (format === 'text') {
-  console.log(res.text);
+  console.log(res.bodyText);
 } else {
   const fm = ['---'];
   if (res.title) fm.push(`title: ${JSON.stringify(res.title)}`);
@@ -39,5 +39,5 @@ if (format === 'json') {
   if (url) fm.push(`url: ${JSON.stringify(url)}`);
   fm.push(`isArticle: ${res.isArticle}`);
   fm.push('---', '');
-  console.log(fm.join('\n') + (res.markdown || res.text));
+  console.log(fm.join('\n') + (res.markdown || res.bodyText));
 }
