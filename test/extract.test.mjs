@@ -9,14 +9,16 @@ test('extracts article body, metadata, and markdown from HTML', () => {
   <html><head>
     <title>Zero-Weight Extraction - Tech Blog</title>
     <meta property="og:title" content="Zero-Weight Extraction">
+    <meta property="og:type" content="article">
     <meta name="author" content="Jane Doe">
     <meta property="article:published_time" content="2026-12-28T10:30:00Z">
   </head><body>
     <nav><a href="/">Home</a> <a href="/about">About</a></nav>
     <article>
       <h1>Zero-Weight Extraction</h1>
-      <p>Heuristic Learning evolves compact pure JavaScript extractors without neural or tree weights.</p>
-      <p>This second paragraph ensures the article body is clearly identified and converted into clean Markdown output for downstream LLM and clipper workflows.</p>
+      <p>Heuristic Learning evolves compact pure JavaScript extractors without neural or tree weights, allowing web clippers and browser extensions to run with minimal bundle size and millisecond latency.</p>
+      <p>By compiling structural DOM heuristics and a monomorphic HTML5 parser into a single dependency-free module, extraction stays fast across news articles, technical documentation, forums, and modern blogs.</p>
+      <p>This third paragraph provides realistic article length so both the main-content scorer and the article classifier agree that this page is a full-length editorial piece ready for clean Markdown conversion.</p>
     </article>
     <footer>Copyright 2026</footer>
   </body></html>`;
