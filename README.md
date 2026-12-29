@@ -23,7 +23,7 @@ A **11.05 KB (gzipped), zero-dependency, zero-weight pure JavaScript** HTML main
 
 ### 6-Axis Metadata & Article-Classification Radar (Zero-Weight Gen 37)
 
-![Metadata and isArticle Heads](assets/metadata_and_isarticle.png)
+![Metadata and isArticle Heads](assets/radar_metadata_6_axes.png)
 
 *Strict zero-leakage protocol: HL rules were evolved only on AEB Train (90 pages), WCXB Dev samples, and ClipBench-20. WCXB Held-Out Test (511), AndyTheFactory (424), and AEB Blind Test (54) were never inspected during evolution.*
 
