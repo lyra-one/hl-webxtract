@@ -6,6 +6,8 @@
 
 **Clip any webpage, WeChat article, or single Zhihu / X answer into clean Markdown — 12.6 KB, zero dependencies, zero ML weights.**
 
+[English](README.md) · [简体中文](README_zh.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B.svg?style=flat-square)](LICENSE)
 [![Bundle Size](https://img.shields.io/badge/gzip--9-12.65_KB-EA580C.svg?style=flat-square)](#benchmarks)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-16A34A.svg?style=flat-square)](#js--cli-api)
