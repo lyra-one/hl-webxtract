@@ -26,7 +26,6 @@ let currentUrl = '';
 let pageResult = null;
 let selResult = null;
 let aiPayloads = null; // { turn, all, reply, platform }
-let frameMediaMap = new Map(); // frameUrl -> Array<{alt, src}>
 let currentMode = 'page'; // 'page' | 'selection' | 'ai-turn' | 'ai-all' | 'ai-reply'
 let currentView = 'rich'; // 'rich' | 'raw'
 const blobUrlCache = new Map();
@@ -41,30 +40,6 @@ function buildFrontmatterMarkdown(res, url) {
   return fm.join('\n') + '\n' + (res.markdown || res.bodyText || '');
 }
 
-function hydrateFramePlaceholders(md) {
-  if (!md || !frameMediaMap.size) return md;
-  const allFallback = [];
-  for (const list of frameMediaMap.values()) allFallback.push(...list);
-  let fallbackCursor = 0;
-  return md.replace(/HLXFRAME:([^ \n]+?)END/g, (_m, rawSrc) => {
-    const exact = frameMediaMap.get(rawSrc);
-    if (exact && exact.length) {
-      return exact.map((i) => `![${i.alt || 'diagram'}](${i.src})`).join('\n\n');
-    }
-    // Partial prefix match (e.g. URL query normalized)
-    for (const [fUrl, list] of frameMediaMap.entries()) {
-      if (fUrl && rawSrc && (fUrl.startsWith(rawSrc) || rawSrc.startsWith(fUrl))) {
-        return list.map((i) => `![${i.alt || 'diagram'}](${i.src})`).join('\n\n');
-      }
-    }
-    if (fallbackCursor < allFallback.length) {
-      const item = allFallback[fallbackCursor++];
-      return `![${item.alt || 'diagram'}](${item.src})`;
-    }
-    return '';
-  });
-}
-
 function getActiveAiOutput() {
   if (!aiPayloads) return null;
   const scope = currentMode === 'ai-all' ? 'all' : (currentMode === 'ai-reply' ? 'reply' : 'turn');
@@ -72,7 +47,6 @@ function getActiveAiOutput() {
   if (!raw?.turns?.length) return null;
   const t0 = performance.now();
   const out = formatAiChatMarkdown({ ...raw, scope, includeThinking: includeThinkingEl.checked });
-  out.markdown = hydrateFramePlaceholders(out.markdown);
   out._ms = (performance.now() - t0).toFixed(1);
   return out;
 }
@@ -239,54 +213,53 @@ async function ensureContentScript(tabId) {
   }
 }
 
-async function collectCrossOriginFrameMedia(tabId) {
-  const map = new Map();
+async function installFrameMediaBridge(tabId) {
   try {
-    const frames = await chrome.scripting.executeScript({
+    await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
       func: () => {
-        if (window === window.top) return null;
+        if (window === window.top || window.__hlFrameBridgeInstalled) return;
+        window.__hlFrameBridgeInstalled = true;
         const utf8ToB64 = (s) => {
           const b = new TextEncoder().encode(s);
           let bin = '';
           for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
           return btoa(bin);
         };
-        const items = [];
-        document.querySelectorAll('svg').forEach((svg) => {
-          if (svg.parentElement?.closest('svg')) return;
-          const r = svg.getBoundingClientRect();
-          const hasText = Boolean(svg.querySelector('text'));
-          const big = Math.max(r.width, r.height) >= 80 && Math.min(r.width, r.height) >= 50;
-          if (!hasText && !big) return;
+        window.addEventListener('message', (e) => {
+          if (e.data?.type !== 'hl_extract_frame' || !e.data.reqId) return;
+          const items = [];
+          document.querySelectorAll('svg').forEach((svg) => {
+            if (svg.parentElement?.closest('svg')) return;
+            const r = svg.getBoundingClientRect();
+            const hasText = Boolean(svg.querySelector('text'));
+            const big = Math.max(r.width, r.height) >= 80 && Math.min(r.width, r.height) >= 50;
+            if (!hasText && !big) return;
+            try {
+              const c = svg.cloneNode(true);
+              if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+              if (!c.getAttribute('width') && r.width > 0) c.setAttribute('width', String(Math.round(r.width)));
+              if (!c.getAttribute('height') && r.height > 0) c.setAttribute('height', String(Math.round(r.height)));
+              const xml = new XMLSerializer().serializeToString(c);
+              const alt = (svg.querySelector('title')?.textContent || svg.querySelector('text')?.textContent || 'diagram')
+                .replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'diagram';
+              items.push({ alt, src: `data:image/svg+xml;base64,${utf8ToB64(xml)}` });
+            } catch {}
+          });
+          document.querySelectorAll('canvas').forEach((cv) => {
+            try {
+              if (Math.max(cv.width, cv.clientWidth) < 80 || Math.min(cv.height, cv.clientHeight) < 50) return;
+              const src = cv.toDataURL('image/png');
+              if (src.startsWith('data:image/')) items.push({ alt: cv.getAttribute('aria-label') || 'chart', src });
+            } catch {}
+          });
           try {
-            const c = svg.cloneNode(true);
-            if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-            if (!c.getAttribute('width') && r.width > 0) c.setAttribute('width', String(Math.round(r.width)));
-            if (!c.getAttribute('height') && r.height > 0) c.setAttribute('height', String(Math.round(r.height)));
-            const xml = new XMLSerializer().serializeToString(c);
-            const alt = (svg.querySelector('title')?.textContent || svg.querySelector('text')?.textContent || 'diagram')
-              .replace(/[\[\]\r\n\s]+/g, ' ').trim().slice(0, 80) || 'diagram';
-            items.push({ alt, src: `data:image/svg+xml;base64,${utf8ToB64(xml)}` });
+            e.source?.postMessage({ type: 'hl_extract_frame_resp', reqId: e.data.reqId, items }, '*');
           } catch {}
         });
-        document.querySelectorAll('canvas').forEach((cv) => {
-          try {
-            if (Math.max(cv.width, cv.clientWidth) < 80 || Math.min(cv.height, cv.clientHeight) < 50) return;
-            const src = cv.toDataURL('image/png');
-            if (src.startsWith('data:image/')) items.push({ alt: cv.getAttribute('aria-label') || 'chart', src });
-          } catch {}
-        });
-        return items.length ? { url: location.href, items } : null;
       }
     });
-    for (const f of frames || []) {
-      if (f?.result?.items?.length) {
-        map.set(f.result.url || `frame-${f.frameId}`, f.result.items);
-      }
-    }
   } catch { /* ignore restricted frames */ }
-  return map;
 }
 
 async function run() {
@@ -298,13 +271,12 @@ async function run() {
 
     const ping = await ensureContentScript(tab.id).catch(() => ({ isAiChat: false }));
     if (ping?.isAiChat) {
-      const [turn, all, reply, fMap] = await Promise.all([
+      await installFrameMediaBridge(tab.id);
+      const [turn, all, reply] = await Promise.all([
         chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'turn' }),
         chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'all' }),
-        chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'reply' }),
-        collectCrossOriginFrameMedia(tab.id)
+        chrome.tabs.sendMessage(tab.id, { type: 'hl_get_ai_chat', scope: 'reply' })
       ]);
-      frameMediaMap = fMap;
       if (all?.turns?.length) {
         aiPayloads = { turn, all, reply, platform: all.platform };
         aiTabsEl.hidden = false;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HL Clipper — Zero-Weight Article, Markdown & AI Chat Extractor",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Clip full articles, selected text, single Zhihu/X answers, or ChatGPT/Claude/Gemini/DeepSeek single-turn & full conversations with inline SVG/Canvas diagrams & offline image bundles — 100% local, zero dependencies.",
   "permissions": [
     "activeTab",

@@ -173,7 +173,65 @@
     });
   }
 
-  function cloneCleanMessage(el, thinkSel) {
+  function queryFrameViaPostMessage(frame, timeoutMs = 400) {
+    return new Promise((resolve) => {
+      if (!frame?.contentWindow) { resolve([]); return; }
+      const reqId = `hlf_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      let settled = false;
+      const done = (items) => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('message', onMsg);
+        clearTimeout(timer);
+        resolve(Array.isArray(items) ? items : []);
+      };
+      const onMsg = (e) => {
+        if (e.data?.type === 'hl_extract_frame_resp' && e.data.reqId === reqId) {
+          done(e.data.items);
+        }
+      };
+      const timer = setTimeout(() => done([]), timeoutMs);
+      window.addEventListener('message', onMsg);
+      try {
+        frame.contentWindow.postMessage({ type: 'hl_extract_frame', reqId }, '*');
+      } catch {
+        done([]);
+      }
+    });
+  }
+
+  async function hydrateCrossOriginFramesInPayload(payload) {
+    if (!payload?.turns?.length || !payload._frameRefs?.size) return payload;
+    const entries = Array.from(payload._frameRefs.entries());
+    const results = await Promise.all(
+      entries.map(async ([token, frame]) => [token, await queryFrameViaPostMessage(frame)])
+    );
+    const tokenToHtml = new Map();
+    for (const [token, items] of results) {
+      if (!items.length) {
+        tokenToHtml.set(token, '');
+      } else {
+        const imgs = items
+          .map((it) => {
+            const alt = (it.alt || 'diagram').replace(/"/g, '&quot;');
+            return `<p><img alt="${alt}" src="${it.src}"></p>`;
+          })
+          .join('');
+        tokenToHtml.set(token, imgs);
+      }
+    }
+    for (const t of payload.turns) {
+      if (!t.html) continue;
+      for (const [token, repl] of tokenToHtml.entries()) {
+        if (t.html.includes(token)) {
+          t.html = t.html.replace(new RegExp(`<p>\\s*${token}\\s*</p>`, 'g'), repl).split(token).join(repl);
+        }
+      }
+    }
+    return payload;
+  }
+
+  function cloneCleanMessage(el, thinkSel, frameRefs = null) {
     // Capture live inline SVG diagrams, Canvas charts, same-origin iframe/Shadow DOM visuals, and blob: images BEFORE cloning
     const tagged = [];
     const replacements = new Map();
@@ -221,9 +279,10 @@
         }
         if (items.length) {
           tagNode(frame, items);
-        } else {
-          const fSrc = (frame.getAttribute('src') || 'sandbox').trim();
-          tagNode(frame, [{ placeholder: `HLXFRAME:${fSrc}END` }]);
+        } else if (frameRefs) {
+          const tok = `HLXFRAME_${frameRefs.size}_END`;
+          frameRefs.set(tok, frame);
+          tagNode(frame, [{ placeholder: tok }]);
         }
       });
       // Traverse open Shadow DOM hosts (e.g., Gemini custom visualization components)
@@ -282,7 +341,7 @@
     }
   }
 
-  function collectAiMessages(platform) {
+  function collectAiMessages(platform, frameRefs = null) {
     if (!platform) return [];
     const combinedSel = `${platform.userSel}, ${platform.assistantSel}`;
     const rawNodes = Array.from(document.querySelectorAll(combinedSel));
@@ -294,15 +353,16 @@
     });
     return nodes.map((el) => {
       const role = el.matches(platform.userSel) ? 'user' : 'assistant';
-      const cleaned = cloneCleanMessage(el, platform.thinkSel);
+      const cleaned = cloneCleanMessage(el, platform.thinkSel, frameRefs);
       return { role, el, ...cleaned };
     });
   }
 
-  function extractAiChatPayload(scope = 'turn', anchorEl = null) {
+  function extractAiChatPayload(scope = 'turn', anchorEl = null, trackFrames = false) {
     const platform = detectAiPlatform();
     if (!platform) return { isAiChat: false };
-    const msgs = collectAiMessages(platform);
+    const frameRefs = trackFrames ? new Map() : null;
+    const msgs = collectAiMessages(platform, frameRefs);
     if (!msgs.length) return { isAiChat: true, platform: platform.name, turns: [], title: document.title, url: location.href };
 
     let anchorIdx = msgs.length - 1;
@@ -357,7 +417,8 @@
       date: new Date().toISOString().slice(0, 10),
       totalMessages: msgs.length,
       turns: selected.map(({ role, html, text, thinking }) => ({ role, html, text, thinking })),
-      _els: selected.map((m) => m.el)
+      _els: selected.map((m) => m.el),
+      _frameRefs: frameRefs
     };
   }
 
@@ -697,9 +758,12 @@
       return true;
     }
     if (msg.type === 'hl_get_ai_chat') {
-      const payload = extractAiChatPayload(msg.scope || 'turn', lastContextEl);
-      if (payload?._els) delete payload._els;
-      sendResponse(payload);
+      const payload = extractAiChatPayload(msg.scope || 'turn', lastContextEl, true);
+      hydrateCrossOriginFramesInPayload(payload).then((hydrated) => {
+        if (hydrated?._els) delete hydrated._els;
+        if (hydrated?._frameRefs) delete hydrated._frameRefs;
+        sendResponse(hydrated);
+      });
       return true;
     }
     if (msg.type === 'hl_get_context_block') {
